@@ -3,6 +3,8 @@
 # It should be run by config/default
 resources:
 - bases/zabbix.swisscom.com_zabbixinstances.yaml
+- bases/zabbix.swisscom.com_zabbixhostgroups.yaml
+- bases/zabbix.swisscom.com_zabbixtemplategroups.yaml
 # +kubebuilder:scaffold:crdkustomizeresource
 
 patches:

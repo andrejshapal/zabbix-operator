@@ -22,6 +22,12 @@ resources:
 # default, aiding admins in cluster management. Those roles are
 # not used by the zabbix-operator itself. You can comment the following lines
 # if you do not want those helpers be installed with your Project.
+- zabbixtemplategroup_admin_role.yaml
+- zabbixtemplategroup_editor_role.yaml
+- zabbixtemplategroup_viewer_role.yaml
+- zabbixhostgroup_admin_role.yaml
+- zabbixhostgroup_editor_role.yaml
+- zabbixhostgroup_viewer_role.yaml
 - zabbixinstance_admin_role.yaml
 - zabbixinstance_editor_role.yaml
 - zabbixinstance_viewer_role.yaml

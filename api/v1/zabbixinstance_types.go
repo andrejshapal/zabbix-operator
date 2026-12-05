@@ -28,50 +28,64 @@ import (
 
 // ZabbixInstanceSpec defines the desired state of ZabbixInstance
 type ZabbixInstanceSpec struct {
-	// +kubebuilder:default:={"imageRegistry":"docker.io","imageRepository":"zabbix","zabbixImageTag":"alpine-latest"}
 	ZabbixGlobal *ZabbixGlobal `json:"global,omitempty"`
-	// +kubebuilder:default:={"image":{"name":"zabbix-server-mysql"}}
+	MySQL        *ZabbixMySQL  `json:"mysql,omitempty"`
+	// +kubebuilder:default:={}
 	ZabbixServer *ZabbixServer `json:"server,omitempty"`
-	// +kubebuilder:default:={"image":{"name":"zabbix-web-nginx-mysql"}}
+	// +kubebuilder:default:={}
 	ZabbixWebServer *ZabbixWebServer `json:"webServer,omitempty"`
-	// +kubebuilder:default:={"image":{"name":"zabbix-agent2"}}
+	// +kubebuilder:default:={}
 	ZabbixAgent *ZabbixAgent `json:"agent,omitempty"`
+}
+
+type ZabbixMySQL struct {
+	Enabled bool `json:"enabled,omitempty"`
+	// +kubebuilder:default:="mysql:8.4"
+	// +kubebuilder:validation:MinLength=1
+	Image string `json:"image,omitempty"`
+	// +kubebuilder:default:=8
+	// +kubebuilder:validation:Minimum=1
+	StorageSizeGi    int32   `json:"storageSizeGi,omitempty"`
+	StorageClassName *string `json:"storageClassName,omitempty"`
 }
 
 type ZabbixGlobal struct {
 	CommonLabels map[string]string `json:"commonLabels,omitempty"`
-	// +kubebuilder:default:="alpine-latest"
 	// +kubebuilder:validation:MinLength=1
 	ZabbixImageTag string `json:"zabbixImageTag,omitempty"`
-	// +kubebuilder:default:="docker.io"
 	// +kubebuilder:validation:MinLength=1
 	ImageRegistry string `json:"imageRegistry,omitempty"`
-	// +kubebuilder:default:="zabbix"
 	// +kubebuilder:validation:MinLength=1
 	ImageRepository string `json:"imageRepository,omitempty"`
 }
 
 type ZabbixServer struct {
-	ZabbixBase `json:",inline"`
+	ZabbixBase  `json:",inline"`
+	ZabbixImage *ZabbixImage `json:"image,omitempty"`
 }
 
 type ZabbixWebServer struct {
 	ZabbixBase    `json:",inline"`
+	ZabbixImage   *ZabbixImage   `json:"image,omitempty"`
 	ZabbixIngress *ZabbixIngress `json:"ingress,omitempty"`
 }
 
 type ZabbixAgent struct {
-	ZabbixBase `json:",inline"`
+	ZabbixBase  `json:",inline"`
+	ZabbixImage *ZabbixImage `json:"image,omitempty"`
 }
 
 type ZabbixBase struct {
 	// +kubebuilder:default:={}
 	Resources *corev1.ResourceRequirements `json:"resources,omitempty"`
-	// +kubebuilder:default:={}
-	ZabbixImage *ZabbixImage `json:"image,omitempty"`
 
 	Service *ZabbixService `json:"service,omitempty"`
 
+	// config provides container environment variables for this service.
+	// Variables override operator-wide configuration with the same name.
+	// +listType=map
+	// +listMapKey=name
+	Config              []corev1.EnvVar      `json:"config,omitempty"`
 	ExtraEnv            []corev1.EnvVar      `json:"extraEnv,omitempty"`
 	ExtraVolumeMounts   []corev1.VolumeMount `json:"extraVolumeMounts,omitempty"`
 	ExtraContainers     []corev1.Container   `json:"extraContainers,omitempty"`
@@ -91,9 +105,8 @@ type ZabbixImage struct {
 	Registry   string `json:"registry,omitempty"`
 	Repository string `json:"repository,omitempty"`
 	// +kubebuilder:validation:MinLength=1
-	Name string `json:"name,omitempty"`
-	Tag  string `json:"tag,omitempty"`
-	// +kubebuilder:default:="IfNotPresent"
+	Name        string                        `json:"name,omitempty"`
+	Tag         string                        `json:"tag,omitempty"`
 	PullPolicy  corev1.PullPolicy             `json:"pullPolicy,omitempty"`
 	PullSecrets []corev1.LocalObjectReference `json:"pullSecrets,omitempty"`
 }

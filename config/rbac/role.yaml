@@ -5,9 +5,24 @@ metadata:
   name: manager-role
 rules:
 - apiGroups:
+  - ""
+  resources:
+  - configmaps
+  - secrets
+  - services
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
   - apps
   resources:
   - deployments
+  - statefulsets
   verbs:
   - create
   - delete
@@ -19,7 +34,9 @@ rules:
 - apiGroups:
   - zabbix.swisscom.com
   resources:
+  - zabbixhostgroups
   - zabbixinstances
+  - zabbixtemplategroups
   verbs:
   - create
   - delete
@@ -31,13 +48,17 @@ rules:
 - apiGroups:
   - zabbix.swisscom.com
   resources:
+  - zabbixhostgroups/finalizers
   - zabbixinstances/finalizers
+  - zabbixtemplategroups/finalizers
   verbs:
   - update
 - apiGroups:
   - zabbix.swisscom.com
   resources:
+  - zabbixhostgroups/status
   - zabbixinstances/status
+  - zabbixtemplategroups/status
   verbs:
   - get
   - patch

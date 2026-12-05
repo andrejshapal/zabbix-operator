@@ -7,7 +7,7 @@
 cmd/main.go                    Manager entry (registers controllers/webhooks)
 api/<version>/*_types.go       CRD schemas (+kubebuilder markers)
 api/<version>/zz_generated.*   Auto-generated (DO NOT EDIT)
-internal/controller/*          Reconciliation logic
+internal/controller/<kind>/*   Resource-specific reconciliation logic and tests
 internal/webhook/*             Validation/defaulting (if present)
 config/crd/bases/*             Generated CRDs (DO NOT EDIT)
 config/rbac/role.yaml          Generated RBAC (DO NOT EDIT)
@@ -47,7 +47,7 @@ Multi-group layout organizes APIs by group name (e.g., `batch`, `apps`). Check t
 Do NOT delete `// +kubebuilder:scaffold:*` comments. CLI injects code at these markers.
 
 ### Keep Project Structure
-Do not move files around. The CLI expects files in specific locations.
+Keep API types in `api/<version>` and organize each resource controller and its tests under `internal/controller/<kind>`. Preserve scaffold markers required by Kubebuilder. After scaffolding a controller, place its resource-specific implementation and tests in the matching kind directory and update `cmd/main.go` imports.
 
 ### Always Use CLI Commands
 Always use `kubebuilder create api` and `kubebuilder create webhook` to scaffold. Do NOT create files manually.
@@ -210,6 +210,33 @@ kubectl logs -n <project>-system deployment/<project>-controller-manager -c mana
 - **Watch secondary resources**: Use `.Owns()` or `.Watches()`, not just `RequeueAfter`
 - **Finalizers**: Clean up external resources (buckets, VMs, DNS entries)
 
+### Zabbix Resource Reconciliation Strategy
+
+`ZabbixInstance` manages the Kubernetes components that make up an instance and is responsible for making the Zabbix API available. After the API is ready, bootstrap a dedicated `zabbix-operator` user using the initial Admin account, create and generate an API token for it, and store the user ID and token in an owned Kubernetes Secret. On upgrades from the previous Admin-password bootstrap, fall back to the credentials in the legacy Admin Secret if the initial Admin credentials no longer work. The operator user must have the role and user-group permissions required by managed APIs (some operations, including host-group creation, require Super admin); never store credentials in CR status or logs. All subsequent Zabbix API controllers authenticate with the stored API token, not the Admin account. Reconciliation of objects inside Zabbix (such as template groups, templates, host groups, hosts, and macros) is a separate concern and must use the Zabbix API only after the target instance is ready.
+
+#### CRD and ownership contract
+
+- Model Zabbix objects as cluster-scoped Kubernetes custom resources so one resource can be discovered cluster-wide and applied across namespaces. Select target namespaced `ZabbixInstance` resources using a `spec.zabbixInstanceSelector` LabelSelector that matches labels on the instances, rather than requiring a single-instance reference. This lets one CR declare the desired object once and reconcile it into every matching Zabbix instance. If no instances match, report that state clearly and watch for label/instance changes so reconciliation starts when a target becomes available. Use separate controllers for independently managed object types rather than putting every Zabbix object into the `ZabbixInstance` reconcile loop.
+- The operator owns **all fields** of every Zabbix object represented by a CR. CRD specs must expose all fields of the corresponding supported Zabbix API object; do not silently omit fields that the operator would then be unable to preserve or manage. Keep the API schema aligned with the supported Zabbix version (currently 7.4).
+- Reflect API mutability in the CRD: writable properties belong in `spec`; read-only API properties belong in per-instance `status`; properties writable only at creation must be treated as immutable after creation. For example, a host group's `name` is managed, `uuid` may be supplied on creation but cannot be changed later, and `groupid`/`flags` are observed fields.
+- Do not distinguish objects created or modified manually in Zabbix from objects created by the operator. On reconciliation, the CR is authoritative: overwrite manual changes so the Zabbix object matches the CR spec.
+- Normalize defaults and canonicalize equivalent representations before comparing desired and observed state. Make no Zabbix API update when the effective object has not changed. Store observed identifiers and useful synchronization state in status, but never treat status as the source of desired state.
+- Before creating or updating an object, read the current object from Zabbix, compare its normalized managed fields with the desired spec, and write only when there is a real difference. Prefer a bulk read/list per target instance when the Zabbix API supports filtering by the operator's stable UID/tag; build an in-memory lookup and reconcile the relevant objects from that result instead of issuing one GET per CR. Use targeted GETs when bulk retrieval is unavailable or would return an unbounded/excessive result set. Bulk reads are an optimization only: retain per-object comparison, bounded memory/concurrency, and correct handling of pagination and partial failures.
+
+#### Reconciliation, dependencies, and scale
+
+- Reconcile one object at a time per selected target instance. Resolve its declared dependencies (for example, host groups and linked templates) within that instance before applying it. If a dependency is not ready, set a `Ready=False` condition with a dependency reason for that target and requeue when the dependency changes; do not repeatedly list and rebuild the entire object graph. Track per-target outcomes in status when a CR fans out to multiple instances so success on one instance does not hide failure on another.
+- Watch referenced resources and map changes to only the dependent CRs. Use field indexes or equivalent indexed lookups for references; avoid listing every host or template on each reconcile.
+- A template change updates the template itself. Do not proactively update every linked host: Zabbix applies linked-template changes to hosts. Host reconciliation changes a host only when that host's own desired state or its dependency reference changes.
+- Limit per-instance API concurrency and use batching where supported. Isolate work between instances so a large or slow instance does not block unrelated instances. Reconciliation must remain idempotent and safe under retries. A bulk read may reduce API calls, but must not trigger writes for unchanged objects or cause a template update to fan out into host updates.
+
+#### Errors, status, and deletion
+
+- Report reconciliation state with Kubernetes conditions (`metav1.Condition`), including `observedGeneration`, a clear reason, and an actionable message. Keep transient API errors visible in status while returning/requeueing errors using controller-runtime backoff. Do not hide errors or report success when the Zabbix API operation failed.
+- Treat invalid specs and permanent API validation errors as failed conditions; avoid tight retry loops. Retry transient connectivity, timeout, and rate-limit failures with backoff. Never include secret macro values or credentials in status or logs.
+- Add a finalizer before creating a Zabbix object on any target instance. When its CR is deleted, delete the corresponding object from every target instance where it may have been reconciled, including instances no longer selected by the current label. If deletion fails or the API cannot confirm deletion on any target, retain the finalizer, report `Ready=False`/progressing deletion state with per-target error details in status, and retry. Remove the finalizer only after the object is confirmed absent from all applicable instances.
+- Apply this delete policy regardless of whether the object was originally created or later modified manually. Do not leave an orphan in Zabbix merely because its fields or provenance differ from the CR.
+
 ### Logging
 
 **Follow Kubernetes logging message style guidelines:**
@@ -318,3 +345,9 @@ make docker-build docker-push IMG=$IMG
 - **controller-runtime**: https://github.com/kubernetes-sigs/controller-runtime
 - **controller-tools**: https://github.com/kubernetes-sigs/controller-tools
 - **Kubebuilder Repo**: https://github.com/kubernetes-sigs/kubebuilder
+
+### Zabbix Design
+- **Zabbix Target Version**: 7.4
+- **Zabbix Official Documentation**: https://www.zabbix.com/documentation/current/manual
+- **Zabbix API Documentation**: https://www.zabbix.com/documentation/current/manual/api
+- **Zabbix API Client Repository**: https://github.com/Deepreo/gozabbix

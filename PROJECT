@@ -18,4 +18,22 @@ resources:
   kind: ZabbixInstance
   path: github.com/andrejshapal/zabbix-operator/api/v1
   version: v1
+- api:
+    crdVersion: v1
+    namespaced: true
+  controller: true
+  domain: swisscom.com
+  group: zabbix
+  kind: ZabbixHostGroup
+  path: github.com/andrejshapal/zabbix-operator/api/v1
+  version: v1
+- api:
+    crdVersion: v1
+    namespaced: true
+  controller: true
+  domain: swisscom.com
+  group: zabbix
+  kind: ZabbixTemplateGroup
+  path: github.com/andrejshapal/zabbix-operator/api/v1
+  version: v1
 version: "3"

@@ -1,4 +1,7 @@
 ## Append samples of your project ##
 resources:
-- zabbix_v1_zabbixinstance.yaml
+- zabbix_v1_zabbix_a.yaml
+- zabbix_v1_zabbix_b.yaml
+- zabbix_v1_zabbixhostgroup.yaml
+- zabbix_v1_zabbixtemplategroup.yaml
 # +kubebuilder:scaffold:manifestskustomizesamples

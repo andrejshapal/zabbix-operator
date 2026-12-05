@@ -1,0 +1,43 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  labels:
+    control-plane: controller-manager
+    app.kubernetes.io/name: zabbix-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: zabbix-a
+---
+apiVersion: zabbix.swisscom.com/v1
+kind: ZabbixInstance
+metadata:
+  labels:
+    app.kubernetes.io/name: zabbix-operator
+    env: test
+    app.kubernetes.io/managed-by: kustomize
+  name: zabbix
+  namespace: zabbix-a
+spec:
+  mysql:
+    enabled: true
+  server:
+    config:
+      - name: ZBX_DEBUGLEVEL
+        value: "2"
+  agent:
+    config:
+      - name: ZBX_DEBUGLEVEL
+        value: "3"
+  webServer:
+    service:
+      type: NodePort
+    config:
+      - name: ZBX_SERVER_NAME
+        value: "Sample Zabbix"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: zabbix-config
+  namespace: zabbix-a
+stringData:
+  pollers: "2"

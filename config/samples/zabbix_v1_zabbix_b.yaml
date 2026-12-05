@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  labels:
+    control-plane: controller-manager
+    app.kubernetes.io/name: zabbix-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: zabbix-b
+---
+apiVersion: zabbix.swisscom.com/v1
+kind: ZabbixInstance
+metadata:
+  labels:
+    app.kubernetes.io/name: zabbix-operator
+    app.kubernetes.io/managed-by: kustomize
+    env: test
+  name: zabbix
+  namespace: zabbix-b
+spec:
+  mysql:
+    enabled: true
+  server:
+    config:
+      - name: ZBX_STARTTELEMETRYQUERYPOLLERS
+        value: "1"
+  webServer:
+    service:
+      type: NodePort

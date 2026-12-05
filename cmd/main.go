@@ -20,6 +20,7 @@ import (
 	"crypto/tls"
 	"flag"
 	"os"
+	"time"
 
 	// Import all Kubernetes client auth plugins (e.g. Azure, GCP, OIDC, etc.)
 	// to ensure that exec-entrypoint and run can make use of them.
@@ -36,7 +37,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
 
 	zabbixv1 "github.com/andrejshapal/zabbix-operator/api/v1"
-	"github.com/andrejshapal/zabbix-operator/internal/controller"
+	zabbixhostgroupcontroller "github.com/andrejshapal/zabbix-operator/internal/controller/zabbixhostgroup"
+	zabbixinstancecontroller "github.com/andrejshapal/zabbix-operator/internal/controller/zabbixinstance"
+	zabbixtemplategroupcontroller "github.com/andrejshapal/zabbix-operator/internal/controller/zabbixtemplategroup"
 	// +kubebuilder:scaffold:imports
 )
 
@@ -62,6 +65,8 @@ func main() {
 	var probeAddr string
 	var secureMetrics bool
 	var enableHTTP2 bool
+	var operatorConfigMapName, operatorConfigMapNamespace string
+	var defaultResyncPeriod time.Duration
 	var tlsOpts []func(*tls.Config)
 	flag.StringVar(&metricsAddr, "metrics-bind-address", "0", "The address the metrics endpoint binds to. "+
 		"Use :8443 for HTTPS or :8080 for HTTP, or leave as 0 to disable the metrics service.")
@@ -82,6 +87,9 @@ func main() {
 	flag.StringVar(&metricsCertKey, "metrics-cert-key", "tls.key", "The name of the metrics server key file.")
 	flag.BoolVar(&enableHTTP2, "enable-http2", false,
 		"If set, HTTP/2 will be enabled for the metrics and webhook servers")
+	flag.StringVar(&operatorConfigMapName, "operator-config-map-name", "", "Name of the ConfigMap containing operator-wide Zabbix environment configuration.")
+	flag.StringVar(&operatorConfigMapNamespace, "operator-config-map-namespace", os.Getenv("POD_NAMESPACE"), "Namespace of the ConfigMap containing operator-wide Zabbix environment configuration.")
+	flag.DurationVar(&defaultResyncPeriod, "default-resync-period", 10*time.Minute, "Default successful Zabbix host/template group resynchronization interval. Set to 0 to disable periodic resynchronization.")
 	opts := zap.Options{
 		Development: true,
 	}
@@ -182,11 +190,29 @@ func main() {
 		os.Exit(1)
 	}
 
-	if err := (&controller.ZabbixInstanceReconciler{
-		Client: mgr.GetClient(),
-		Scheme: mgr.GetScheme(),
+	if err := (&zabbixinstancecontroller.ZabbixInstanceReconciler{
+		Client:                     mgr.GetClient(),
+		Scheme:                     mgr.GetScheme(),
+		OperatorConfigMapName:      operatorConfigMapName,
+		OperatorConfigMapNamespace: operatorConfigMapNamespace,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "zabbixinstance")
+		os.Exit(1)
+	}
+	if err := (&zabbixhostgroupcontroller.ZabbixHostGroupReconciler{
+		Client:              mgr.GetClient(),
+		Scheme:              mgr.GetScheme(),
+		DefaultResyncPeriod: &defaultResyncPeriod,
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "Failed to create controller", "controller", "zabbixhostgroup")
+		os.Exit(1)
+	}
+	if err := (&zabbixtemplategroupcontroller.ZabbixTemplateGroupReconciler{
+		Client:              mgr.GetClient(),
+		Scheme:              mgr.GetScheme(),
+		DefaultResyncPeriod: &defaultResyncPeriod,
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "Failed to create controller", "controller", "zabbixtemplategroup")
 		os.Exit(1)
 	}
 	// +kubebuilder:scaffold:builder
