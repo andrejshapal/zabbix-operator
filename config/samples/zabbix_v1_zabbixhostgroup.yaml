@@ -1,0 +1,14 @@
+apiVersion: zabbix.swisscom.com/v1
+kind: ZabbixHostGroup
+metadata:
+  labels:
+    app.kubernetes.io/name: zabbix-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: zabbixhostgroup-sample
+  namespace: zabbix-a
+spec:
+  zabbixInstanceSelector:
+    matchLabels:
+      env: test
+  name: Linux servers 14
+  uuid: dc579cd7a1a34222933f24f52a68bcd8

@@ -1,0 +1,12 @@
+apiVersion: zabbix.swisscom.com/v1
+kind: ZabbixTemplateGroup
+metadata:
+  labels:
+    app.kubernetes.io/name: zabbix-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: linux-templates
+spec:
+  zabbixInstanceSelector:
+    matchLabels:
+      zabbix: production
+  name: Linux templates
