@@ -1,0 +1,15 @@
+apiVersion: zabbix.swisscom.com/v1
+kind: ZabbixProxyGroup
+metadata:
+  labels:
+    app.kubernetes.io/name: zabbix-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: dev
+spec:
+  zabbixInstanceSelector:
+    matchLabels:
+      env: test
+  name: Development proxies
+  description: Proxies in the Development environment
+  failoverDelay: 1m
+  minOnline: "1"

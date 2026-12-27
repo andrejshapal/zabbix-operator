@@ -1,0 +1,125 @@
+apiVersion: zabbix.swisscom.com/v1
+kind: ZabbixTemplate
+metadata:
+  labels:
+    app.kubernetes.io/name: zabbix-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: example-service-by-http
+spec:
+  zabbixInstanceSelector:
+    matchLabels:
+      env: test
+  # Operator fields replacing the groups, templates and group_links of Zabbix exports: they name
+  # ZabbixTemplateGroup, ZabbixTemplate and ZabbixHostGroup resources.
+  templateGroupRefs:
+    - name: linux-templates
+  # The remaining fields use the format of Zabbix YAML exports (version 7.4). UUIDs are optional;
+  # missing UUIDs are derived from the resource name and the key or name of each entity.
+  template: 'Example service by HTTP'
+  name: 'Example service by HTTP'
+  description: Monitors an example service with its HTTP status API.
+  vendor:
+    name: Example
+    version: 7.4-0
+  items:
+    - name: 'Get status'
+      type: HTTP_AGENT
+      key: example.status.get
+      delay: '{$EXAMPLE.INTERVAL}'
+      history: '0'
+      value_type: TEXT
+      trends: '0'
+      authtype: BASIC
+      username: '{$EXAMPLE.USER}'
+      password: '{$EXAMPLE.PASSWORD}'
+      timeout: 15s
+      url: '{$EXAMPLE.URL}/api/status'
+      headers:
+        - name: Accept
+          value: application/json
+      tags:
+        - tag: component
+          value: raw
+    - name: 'Request rate'
+      type: DEPENDENT
+      key: example.requests.rate
+      value_type: FLOAT
+      units: rps
+      preprocessing:
+        - type: JSONPATH
+          parameters:
+            - $.requests
+        - type: CHANGE_PER_SECOND
+          parameters:
+            - ''
+      master_item:
+        key: example.status.get
+      triggers:
+        - expression: 'min(/Example service by HTTP/example.requests.rate,5m)>{$EXAMPLE.RPS.MAX}'
+          name: 'Example: Request rate is too high'
+          priority: WARNING
+  discovery_rules:
+    - name: 'Tenant discovery'
+      type: DEPENDENT
+      key: example.tenants.discovery
+      delay: '0'
+      master_item:
+        key: example.status.get
+      lld_macro_paths:
+        - lld_macro: '{#TENANT}'
+          path: $.name
+      preprocessing:
+        - type: JSONPATH
+          parameters:
+            - $.tenants
+      item_prototypes:
+        - name: 'Tenant {#TENANT}: Users'
+          type: DEPENDENT
+          key: 'example.tenant.users[{#TENANT}]'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$.tenants[?(@.name == "{#TENANT}")].users.first()'
+          master_item:
+            key: example.status.get
+      host_prototypes:
+        - host: 'Example tenant {#TENANT}'
+          name: 'Example tenant {#TENANT}'
+          # Replaces group_links of Zabbix exports.
+          hostGroupRefs:
+            - name: zabbixhostgroup-sample
+          macros:
+            - macro: '{$EXAMPLE.TENANT}'
+              value: '{#TENANT}'
+  tags:
+    - tag: class
+      value: application
+  macros:
+    - macro: '{$EXAMPLE.INTERVAL}'
+      value: 1m
+    - macro: '{$EXAMPLE.RPS.MAX}'
+      value: '100'
+    - macro: '{$EXAMPLE.URL}'
+      value: http://example.com
+      description: Base URL of the example service.
+    - macro: '{$EXAMPLE.USER}'
+      value: zabbix
+      config:
+        type: TEXT
+        label: User
+        required: 'YES'
+    # Secret values are read from Secrets in the operator namespace instead of being exported.
+    - macro: '{$EXAMPLE.PASSWORD}'
+      type: SECRET_TEXT
+      valueFrom:
+        secretKeyRef:
+          name: example-service
+          key: password
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: example-service
+  namespace: zabbix-operator-system
+stringData:
+  password: "password"

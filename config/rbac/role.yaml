@@ -32,11 +32,9 @@ rules:
   - update
   - watch
 - apiGroups:
-  - zabbix.swisscom.com
+  - networking.k8s.io
   resources:
-  - zabbixhostgroups
-  - zabbixinstances
-  - zabbixtemplategroups
+  - ingresses
   verbs:
   - create
   - delete
@@ -48,17 +46,64 @@ rules:
 - apiGroups:
   - zabbix.swisscom.com
   resources:
+  - zabbixactions
+  - zabbixglobalmacros
+  - zabbixhostgroups
+  - zabbixhosts
+  - zabbixinstances
+  - zabbixmediatypes
+  - zabbixproxies
+  - zabbixproxygroups
+  - zabbixroles
+  - zabbixscripts
+  - zabbixtemplategroups
+  - zabbixtemplates
+  - zabbixusergroups
+  - zabbixusers
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - zabbix.swisscom.com
+  resources:
+  - zabbixactions/finalizers
+  - zabbixglobalmacros/finalizers
   - zabbixhostgroups/finalizers
+  - zabbixhosts/finalizers
   - zabbixinstances/finalizers
+  - zabbixmediatypes/finalizers
+  - zabbixproxies/finalizers
+  - zabbixproxygroups/finalizers
+  - zabbixroles/finalizers
+  - zabbixscripts/finalizers
   - zabbixtemplategroups/finalizers
+  - zabbixtemplates/finalizers
+  - zabbixusergroups/finalizers
+  - zabbixusers/finalizers
   verbs:
   - update
 - apiGroups:
   - zabbix.swisscom.com
   resources:
+  - zabbixactions/status
+  - zabbixglobalmacros/status
   - zabbixhostgroups/status
+  - zabbixhosts/status
   - zabbixinstances/status
+  - zabbixmediatypes/status
+  - zabbixproxies/status
+  - zabbixproxygroups/status
+  - zabbixroles/status
+  - zabbixscripts/status
   - zabbixtemplategroups/status
+  - zabbixtemplates/status
+  - zabbixusergroups/status
+  - zabbixusers/status
   verbs:
   - get
   - patch

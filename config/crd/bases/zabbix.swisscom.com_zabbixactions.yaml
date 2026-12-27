@@ -1,0 +1,1074 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.22.0
+  name: zabbixactions.zabbix.swisscom.com
+spec:
+  group: zabbix.swisscom.com
+  names:
+    kind: ZabbixAction
+    listKind: ZabbixActionList
+    plural: zabbixactions
+    singular: zabbixaction
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.name
+      name: Action
+      type: string
+    - jsonPath: .spec.eventSource
+      name: Event Source
+      type: string
+    - jsonPath: .status.conditions[?(@.type=='Ready')].status
+      name: Ready
+      type: string
+    name: v1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            type: string
+          kind:
+            type: string
+          metadata:
+            type: object
+          spec:
+            properties:
+              escPeriod:
+                maxLength: 255
+                type: string
+              eventSource:
+                enum:
+                - Trigger
+                - Discovery
+                - Autoregistration
+                - Internal
+                type: string
+                x-kubernetes-validations:
+                - message: eventSource is immutable
+                  rule: self == oldSelf
+              filter:
+                properties:
+                  conditions:
+                    items:
+                      properties:
+                        formulaID:
+                          maxLength: 8
+                          pattern: ^[A-Z]+$
+                          type: string
+                        hostGroupRef:
+                          properties:
+                            name:
+                              minLength: 1
+                              type: string
+                          required:
+                          - name
+                          type: object
+                        hostRef:
+                          properties:
+                            name:
+                              minLength: 1
+                              type: string
+                          required:
+                          - name
+                          type: object
+                        operator:
+                          default: Equals
+                          enum:
+                          - Equals
+                          - NotEquals
+                          - Contains
+                          - NotContains
+                          - In
+                          - GreaterOrEquals
+                          - LessOrEquals
+                          - NotIn
+                          - Matches
+                          - NotMatches
+                          - "Yes"
+                          - "No"
+                          type: string
+                        proxyRef:
+                          properties:
+                            name:
+                              minLength: 1
+                              type: string
+                          required:
+                          - name
+                          type: object
+                        templateRef:
+                          properties:
+                            name:
+                              minLength: 1
+                              type: string
+                          required:
+                          - name
+                          type: object
+                        trigger:
+                          properties:
+                            hostRef:
+                              properties:
+                                name:
+                                  minLength: 1
+                                  type: string
+                              required:
+                              - name
+                              type: object
+                            name:
+                              maxLength: 255
+                              minLength: 1
+                              type: string
+                            templateRef:
+                              properties:
+                                name:
+                                  minLength: 1
+                                  type: string
+                              required:
+                              - name
+                              type: object
+                          required:
+                          - name
+                          type: object
+                          x-kubernetes-validations:
+                          - message: exactly one of hostRef and templateRef must be
+                              set
+                            rule: has(self.hostRef) != has(self.templateRef)
+                        type:
+                          enum:
+                          - HostGroup
+                          - Host
+                          - Trigger
+                          - EventName
+                          - TriggerSeverity
+                          - TimePeriod
+                          - HostIP
+                          - DiscoveredServiceType
+                          - DiscoveredServicePort
+                          - DiscoveryStatus
+                          - UptimeDowntime
+                          - ReceivedValue
+                          - HostTemplate
+                          - ProblemSuppressed
+                          - Proxy
+                          - DiscoveryObject
+                          - HostName
+                          - EventType
+                          - HostMetadata
+                          - EventTag
+                          - EventTagValue
+                          type: string
+                        value:
+                          maxLength: 255
+                          type: string
+                        value2:
+                          maxLength: 255
+                          type: string
+                      required:
+                      - type
+                      type: object
+                      x-kubernetes-validations:
+                      - message: hostGroupRef is required for HostGroup conditions
+                          and cannot be set otherwise
+                        rule: (self.type == 'HostGroup') == has(self.hostGroupRef)
+                      - message: hostRef is required for Host conditions and cannot
+                          be set otherwise
+                        rule: (self.type == 'Host') == has(self.hostRef)
+                      - message: templateRef is required for HostTemplate conditions
+                          and cannot be set otherwise
+                        rule: (self.type == 'HostTemplate') == has(self.templateRef)
+                      - message: proxyRef is required for Proxy conditions and cannot
+                          be set otherwise
+                        rule: (self.type == 'Proxy') == has(self.proxyRef)
+                      - message: trigger is required for Trigger conditions and cannot
+                          be set otherwise
+                        rule: (self.type == 'Trigger') == has(self.trigger)
+                      - message: value cannot be set for conditions with references
+                          and ProblemSuppressed conditions
+                        rule: '!(self.type in [''HostGroup'', ''Host'', ''HostTemplate'',
+                          ''Proxy'', ''Trigger'', ''ProblemSuppressed'']) || !has(self.value)'
+                      - message: value2 is required for EventTagValue conditions and
+                          cannot be set otherwise
+                        rule: (self.type == 'EventTagValue') == has(self.value2)
+                    maxItems: 64
+                    type: array
+                  evalType:
+                    default: AndOr
+                    enum:
+                    - AndOr
+                    - And
+                    - Or
+                    - Custom
+                    type: string
+                  formula:
+                    maxLength: 255
+                    type: string
+                type: object
+                x-kubernetes-validations:
+                - message: formula is required with evalType Custom and cannot be
+                    set otherwise
+                  rule: (self.evalType == 'Custom') == has(self.formula)
+                - message: formulaID is required for every condition with evalType
+                    Custom and cannot be set otherwise
+                  rule: '!has(self.conditions) || self.conditions.all(c, has(c.formulaID)
+                    == (self.evalType == ''Custom''))'
+              fullDriftCheckPeriod:
+                type: string
+                x-kubernetes-validations:
+                - message: fullDriftCheckPeriod must not be negative
+                  rule: duration(self) >= duration('0s')
+              name:
+                maxLength: 255
+                minLength: 1
+                type: string
+              notifyIfCanceled:
+                type: boolean
+              operations:
+                items:
+                  properties:
+                    commandCurrentHost:
+                      type: boolean
+                    commandHostGroupRefs:
+                      items:
+                        properties:
+                          name:
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                    commandHostRefs:
+                      items:
+                        properties:
+                          name:
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                    conditions:
+                      items:
+                        properties:
+                          acknowledged:
+                            enum:
+                            - Acknowledged
+                            - NotAcknowledged
+                            type: string
+                        required:
+                        - acknowledged
+                        type: object
+                      maxItems: 16
+                      type: array
+                    escPeriod:
+                      maxLength: 255
+                      type: string
+                    escStepFrom:
+                      format: int32
+                      maximum: 99999
+                      minimum: 1
+                      type: integer
+                    escStepTo:
+                      format: int32
+                      maximum: 99999
+                      minimum: 0
+                      type: integer
+                    evalType:
+                      enum:
+                      - AndOr
+                      - And
+                      - Or
+                      - Custom
+                      type: string
+                      x-kubernetes-validations:
+                      - message: evalType Custom is not supported for operation conditions
+                        rule: self != 'Custom'
+                    hostGroupRefs:
+                      items:
+                        properties:
+                          name:
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                    inventoryMode:
+                      enum:
+                      - Manual
+                      - Automatic
+                      type: string
+                    message:
+                      properties:
+                        defaultMessage:
+                          type: boolean
+                        mediaTypeRef:
+                          properties:
+                            name:
+                              minLength: 1
+                              type: string
+                          required:
+                          - name
+                          type: object
+                        message:
+                          maxLength: 65535
+                          type: string
+                        subject:
+                          maxLength: 255
+                          type: string
+                      type: object
+                      x-kubernetes-validations:
+                      - message: subject and message require defaultMessage false
+                        rule: '!has(self.defaultMessage) || !self.defaultMessage ||
+                          (!has(self.subject) && !has(self.message))'
+                    scriptRef:
+                      properties:
+                        name:
+                          minLength: 1
+                          type: string
+                      required:
+                      - name
+                      type: object
+                    tags:
+                      items:
+                        properties:
+                          tag:
+                            type: string
+                          value:
+                            type: string
+                        required:
+                        - tag
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                    templateRefs:
+                      items:
+                        properties:
+                          name:
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                    type:
+                      enum:
+                      - SendMessage
+                      - GlobalScript
+                      - AddHost
+                      - RemoveHost
+                      - AddToHostGroup
+                      - RemoveFromHostGroup
+                      - LinkTemplate
+                      - UnlinkTemplate
+                      - EnableHost
+                      - DisableHost
+                      - SetHostInventoryMode
+                      - AddHostTags
+                      - RemoveHostTags
+                      - NotifyAllInvolved
+                      type: string
+                    userGroupRefs:
+                      items:
+                        properties:
+                          name:
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                    userRefs:
+                      items:
+                        properties:
+                          name:
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                  required:
+                  - type
+                  type: object
+                  x-kubernetes-validations:
+                  - message: message is required for SendMessage and NotifyAllInvolved
+                      operations and cannot be set otherwise
+                    rule: (self.type in ['SendMessage', 'NotifyAllInvolved']) == has(self.message)
+                  - message: userGroupRefs or userRefs is required for SendMessage
+                      operations and cannot be set otherwise
+                    rule: 'self.type == ''SendMessage'' ? (has(self.userGroupRefs)
+                      || has(self.userRefs)) : (!has(self.userGroupRefs) && !has(self.userRefs))'
+                  - message: scriptRef is required for GlobalScript operations and
+                      cannot be set otherwise
+                    rule: (self.type == 'GlobalScript') == has(self.scriptRef)
+                  - message: GlobalScript operations require commandHostGroupRefs,
+                      commandHostRefs or commandCurrentHost
+                    rule: self.type != 'GlobalScript' || has(self.commandHostGroupRefs)
+                      || has(self.commandHostRefs) || (has(self.commandCurrentHost)
+                      && self.commandCurrentHost)
+                  - message: commandHostGroupRefs, commandHostRefs and commandCurrentHost
+                      can only be set for GlobalScript operations
+                    rule: self.type == 'GlobalScript' || (!has(self.commandHostGroupRefs)
+                      && !has(self.commandHostRefs) && !has(self.commandCurrentHost))
+                  - message: hostGroupRefs is required for AddToHostGroup and RemoveFromHostGroup
+                      operations and cannot be set otherwise
+                    rule: (self.type in ['AddToHostGroup', 'RemoveFromHostGroup'])
+                      == has(self.hostGroupRefs)
+                  - message: templateRefs is required for LinkTemplate and UnlinkTemplate
+                      operations and cannot be set otherwise
+                    rule: (self.type in ['LinkTemplate', 'UnlinkTemplate']) == has(self.templateRefs)
+                  - message: inventoryMode is required for SetHostInventoryMode operations
+                      and cannot be set otherwise
+                    rule: (self.type == 'SetHostInventoryMode') == has(self.inventoryMode)
+                  - message: tags are required for AddHostTags and RemoveHostTags
+                      operations and cannot be set otherwise
+                    rule: (self.type in ['AddHostTags', 'RemoveHostTags']) == has(self.tags)
+                  - message: escStepTo must be 0 (infinitely) or not less than escStepFrom
+                    rule: '!has(self.escStepFrom) || !has(self.escStepTo) || self.escStepTo
+                      == 0 || self.escStepTo >= self.escStepFrom'
+                maxItems: 64
+                type: array
+              pauseSuppressed:
+                type: boolean
+              pauseSymptoms:
+                type: boolean
+              recoveryOperations:
+                items:
+                  properties:
+                    commandCurrentHost:
+                      type: boolean
+                    commandHostGroupRefs:
+                      items:
+                        properties:
+                          name:
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                    commandHostRefs:
+                      items:
+                        properties:
+                          name:
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                    conditions:
+                      items:
+                        properties:
+                          acknowledged:
+                            enum:
+                            - Acknowledged
+                            - NotAcknowledged
+                            type: string
+                        required:
+                        - acknowledged
+                        type: object
+                      maxItems: 16
+                      type: array
+                    escPeriod:
+                      maxLength: 255
+                      type: string
+                    escStepFrom:
+                      format: int32
+                      maximum: 99999
+                      minimum: 1
+                      type: integer
+                    escStepTo:
+                      format: int32
+                      maximum: 99999
+                      minimum: 0
+                      type: integer
+                    evalType:
+                      enum:
+                      - AndOr
+                      - And
+                      - Or
+                      - Custom
+                      type: string
+                      x-kubernetes-validations:
+                      - message: evalType Custom is not supported for operation conditions
+                        rule: self != 'Custom'
+                    hostGroupRefs:
+                      items:
+                        properties:
+                          name:
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                    inventoryMode:
+                      enum:
+                      - Manual
+                      - Automatic
+                      type: string
+                    message:
+                      properties:
+                        defaultMessage:
+                          type: boolean
+                        mediaTypeRef:
+                          properties:
+                            name:
+                              minLength: 1
+                              type: string
+                          required:
+                          - name
+                          type: object
+                        message:
+                          maxLength: 65535
+                          type: string
+                        subject:
+                          maxLength: 255
+                          type: string
+                      type: object
+                      x-kubernetes-validations:
+                      - message: subject and message require defaultMessage false
+                        rule: '!has(self.defaultMessage) || !self.defaultMessage ||
+                          (!has(self.subject) && !has(self.message))'
+                    scriptRef:
+                      properties:
+                        name:
+                          minLength: 1
+                          type: string
+                      required:
+                      - name
+                      type: object
+                    tags:
+                      items:
+                        properties:
+                          tag:
+                            type: string
+                          value:
+                            type: string
+                        required:
+                        - tag
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                    templateRefs:
+                      items:
+                        properties:
+                          name:
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                    type:
+                      enum:
+                      - SendMessage
+                      - GlobalScript
+                      - AddHost
+                      - RemoveHost
+                      - AddToHostGroup
+                      - RemoveFromHostGroup
+                      - LinkTemplate
+                      - UnlinkTemplate
+                      - EnableHost
+                      - DisableHost
+                      - SetHostInventoryMode
+                      - AddHostTags
+                      - RemoveHostTags
+                      - NotifyAllInvolved
+                      type: string
+                    userGroupRefs:
+                      items:
+                        properties:
+                          name:
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                    userRefs:
+                      items:
+                        properties:
+                          name:
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                  required:
+                  - type
+                  type: object
+                  x-kubernetes-validations:
+                  - message: message is required for SendMessage and NotifyAllInvolved
+                      operations and cannot be set otherwise
+                    rule: (self.type in ['SendMessage', 'NotifyAllInvolved']) == has(self.message)
+                  - message: userGroupRefs or userRefs is required for SendMessage
+                      operations and cannot be set otherwise
+                    rule: 'self.type == ''SendMessage'' ? (has(self.userGroupRefs)
+                      || has(self.userRefs)) : (!has(self.userGroupRefs) && !has(self.userRefs))'
+                  - message: scriptRef is required for GlobalScript operations and
+                      cannot be set otherwise
+                    rule: (self.type == 'GlobalScript') == has(self.scriptRef)
+                  - message: GlobalScript operations require commandHostGroupRefs,
+                      commandHostRefs or commandCurrentHost
+                    rule: self.type != 'GlobalScript' || has(self.commandHostGroupRefs)
+                      || has(self.commandHostRefs) || (has(self.commandCurrentHost)
+                      && self.commandCurrentHost)
+                  - message: commandHostGroupRefs, commandHostRefs and commandCurrentHost
+                      can only be set for GlobalScript operations
+                    rule: self.type == 'GlobalScript' || (!has(self.commandHostGroupRefs)
+                      && !has(self.commandHostRefs) && !has(self.commandCurrentHost))
+                  - message: hostGroupRefs is required for AddToHostGroup and RemoveFromHostGroup
+                      operations and cannot be set otherwise
+                    rule: (self.type in ['AddToHostGroup', 'RemoveFromHostGroup'])
+                      == has(self.hostGroupRefs)
+                  - message: templateRefs is required for LinkTemplate and UnlinkTemplate
+                      operations and cannot be set otherwise
+                    rule: (self.type in ['LinkTemplate', 'UnlinkTemplate']) == has(self.templateRefs)
+                  - message: inventoryMode is required for SetHostInventoryMode operations
+                      and cannot be set otherwise
+                    rule: (self.type == 'SetHostInventoryMode') == has(self.inventoryMode)
+                  - message: tags are required for AddHostTags and RemoveHostTags
+                      operations and cannot be set otherwise
+                    rule: (self.type in ['AddHostTags', 'RemoveHostTags']) == has(self.tags)
+                  - message: escStepTo must be 0 (infinitely) or not less than escStepFrom
+                    rule: '!has(self.escStepFrom) || !has(self.escStepTo) || self.escStepTo
+                      == 0 || self.escStepTo >= self.escStepFrom'
+                maxItems: 64
+                type: array
+              resyncPeriod:
+                type: string
+                x-kubernetes-validations:
+                - message: resyncPeriod must not be negative
+                  rule: duration(self) >= duration('0s')
+              status:
+                default: Enabled
+                enum:
+                - Enabled
+                - Disabled
+                type: string
+              updateOperations:
+                items:
+                  properties:
+                    commandCurrentHost:
+                      type: boolean
+                    commandHostGroupRefs:
+                      items:
+                        properties:
+                          name:
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                    commandHostRefs:
+                      items:
+                        properties:
+                          name:
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                    conditions:
+                      items:
+                        properties:
+                          acknowledged:
+                            enum:
+                            - Acknowledged
+                            - NotAcknowledged
+                            type: string
+                        required:
+                        - acknowledged
+                        type: object
+                      maxItems: 16
+                      type: array
+                    escPeriod:
+                      maxLength: 255
+                      type: string
+                    escStepFrom:
+                      format: int32
+                      maximum: 99999
+                      minimum: 1
+                      type: integer
+                    escStepTo:
+                      format: int32
+                      maximum: 99999
+                      minimum: 0
+                      type: integer
+                    evalType:
+                      enum:
+                      - AndOr
+                      - And
+                      - Or
+                      - Custom
+                      type: string
+                      x-kubernetes-validations:
+                      - message: evalType Custom is not supported for operation conditions
+                        rule: self != 'Custom'
+                    hostGroupRefs:
+                      items:
+                        properties:
+                          name:
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                    inventoryMode:
+                      enum:
+                      - Manual
+                      - Automatic
+                      type: string
+                    message:
+                      properties:
+                        defaultMessage:
+                          type: boolean
+                        mediaTypeRef:
+                          properties:
+                            name:
+                              minLength: 1
+                              type: string
+                          required:
+                          - name
+                          type: object
+                        message:
+                          maxLength: 65535
+                          type: string
+                        subject:
+                          maxLength: 255
+                          type: string
+                      type: object
+                      x-kubernetes-validations:
+                      - message: subject and message require defaultMessage false
+                        rule: '!has(self.defaultMessage) || !self.defaultMessage ||
+                          (!has(self.subject) && !has(self.message))'
+                    scriptRef:
+                      properties:
+                        name:
+                          minLength: 1
+                          type: string
+                      required:
+                      - name
+                      type: object
+                    tags:
+                      items:
+                        properties:
+                          tag:
+                            type: string
+                          value:
+                            type: string
+                        required:
+                        - tag
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                    templateRefs:
+                      items:
+                        properties:
+                          name:
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                    type:
+                      enum:
+                      - SendMessage
+                      - GlobalScript
+                      - AddHost
+                      - RemoveHost
+                      - AddToHostGroup
+                      - RemoveFromHostGroup
+                      - LinkTemplate
+                      - UnlinkTemplate
+                      - EnableHost
+                      - DisableHost
+                      - SetHostInventoryMode
+                      - AddHostTags
+                      - RemoveHostTags
+                      - NotifyAllInvolved
+                      type: string
+                    userGroupRefs:
+                      items:
+                        properties:
+                          name:
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                    userRefs:
+                      items:
+                        properties:
+                          name:
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                  required:
+                  - type
+                  type: object
+                  x-kubernetes-validations:
+                  - message: message is required for SendMessage and NotifyAllInvolved
+                      operations and cannot be set otherwise
+                    rule: (self.type in ['SendMessage', 'NotifyAllInvolved']) == has(self.message)
+                  - message: userGroupRefs or userRefs is required for SendMessage
+                      operations and cannot be set otherwise
+                    rule: 'self.type == ''SendMessage'' ? (has(self.userGroupRefs)
+                      || has(self.userRefs)) : (!has(self.userGroupRefs) && !has(self.userRefs))'
+                  - message: scriptRef is required for GlobalScript operations and
+                      cannot be set otherwise
+                    rule: (self.type == 'GlobalScript') == has(self.scriptRef)
+                  - message: GlobalScript operations require commandHostGroupRefs,
+                      commandHostRefs or commandCurrentHost
+                    rule: self.type != 'GlobalScript' || has(self.commandHostGroupRefs)
+                      || has(self.commandHostRefs) || (has(self.commandCurrentHost)
+                      && self.commandCurrentHost)
+                  - message: commandHostGroupRefs, commandHostRefs and commandCurrentHost
+                      can only be set for GlobalScript operations
+                    rule: self.type == 'GlobalScript' || (!has(self.commandHostGroupRefs)
+                      && !has(self.commandHostRefs) && !has(self.commandCurrentHost))
+                  - message: hostGroupRefs is required for AddToHostGroup and RemoveFromHostGroup
+                      operations and cannot be set otherwise
+                    rule: (self.type in ['AddToHostGroup', 'RemoveFromHostGroup'])
+                      == has(self.hostGroupRefs)
+                  - message: templateRefs is required for LinkTemplate and UnlinkTemplate
+                      operations and cannot be set otherwise
+                    rule: (self.type in ['LinkTemplate', 'UnlinkTemplate']) == has(self.templateRefs)
+                  - message: inventoryMode is required for SetHostInventoryMode operations
+                      and cannot be set otherwise
+                    rule: (self.type == 'SetHostInventoryMode') == has(self.inventoryMode)
+                  - message: tags are required for AddHostTags and RemoveHostTags
+                      operations and cannot be set otherwise
+                    rule: (self.type in ['AddHostTags', 'RemoveHostTags']) == has(self.tags)
+                  - message: escStepTo must be 0 (infinitely) or not less than escStepFrom
+                    rule: '!has(self.escStepFrom) || !has(self.escStepTo) || self.escStepTo
+                      == 0 || self.escStepTo >= self.escStepFrom'
+                maxItems: 64
+                type: array
+              zabbixInstanceSelector:
+                properties:
+                  matchExpressions:
+                    items:
+                      properties:
+                        key:
+                          type: string
+                        operator:
+                          type: string
+                        values:
+                          items:
+                            type: string
+                          type: array
+                          x-kubernetes-list-type: atomic
+                      required:
+                      - key
+                      - operator
+                      type: object
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  matchLabels:
+                    additionalProperties:
+                      type: string
+                    type: object
+                type: object
+                x-kubernetes-map-type: atomic
+            required:
+            - eventSource
+            - name
+            - zabbixInstanceSelector
+            type: object
+            x-kubernetes-validations:
+            - message: escPeriod can only be set for Trigger and Internal actions
+              rule: self.eventSource in ['Trigger', 'Internal'] || !has(self.escPeriod)
+            - message: pauseSymptoms, pauseSuppressed and notifyIfCanceled can only
+                be set for Trigger actions
+              rule: self.eventSource == 'Trigger' || (!has(self.pauseSymptoms) &&
+                !has(self.pauseSuppressed) && !has(self.notifyIfCanceled))
+            - message: recoveryOperations can only be set for Trigger and Internal
+                actions
+              rule: self.eventSource in ['Trigger', 'Internal'] || !has(self.recoveryOperations)
+            - message: updateOperations can only be set for Trigger actions
+              rule: self.eventSource == 'Trigger' || !has(self.updateOperations)
+            - message: filter condition type is not supported by the event source
+              rule: '!has(self.filter) || !has(self.filter.conditions) || self.filter.conditions.all(c,
+                self.eventSource == ''Trigger'' ? c.type in [''HostGroup'', ''Host'',
+                ''Trigger'', ''EventName'', ''TriggerSeverity'', ''TimePeriod'', ''HostTemplate'',
+                ''ProblemSuppressed'', ''EventTag'', ''EventTagValue''] : self.eventSource
+                == ''Discovery'' ? c.type in [''HostIP'', ''DiscoveredServiceType'',
+                ''DiscoveredServicePort'', ''DiscoveryStatus'', ''UptimeDowntime'',
+                ''ReceivedValue'', ''Proxy'', ''DiscoveryObject''] : self.eventSource
+                == ''Autoregistration'' ? c.type in [''Proxy'', ''HostName'', ''HostMetadata'']
+                : c.type in [''HostGroup'', ''Host'', ''HostTemplate'', ''EventType'',
+                ''EventTag'', ''EventTagValue''])'
+            - message: operation type is not supported by the event source
+              rule: '!has(self.operations) || self.operations.all(o, self.eventSource
+                == ''Trigger'' ? o.type in [''SendMessage'', ''GlobalScript''] : self.eventSource
+                == ''Internal'' ? o.type == ''SendMessage'' : o.type != ''NotifyAllInvolved'')'
+            - message: recovery operation type is not supported by the event source
+              rule: '!has(self.recoveryOperations) || self.recoveryOperations.all(o,
+                self.eventSource == ''Trigger'' ? o.type in [''SendMessage'', ''GlobalScript'',
+                ''NotifyAllInvolved''] : o.type in [''SendMessage'', ''NotifyAllInvolved''])'
+            - message: update operation type is not supported
+              rule: '!has(self.updateOperations) || self.updateOperations.all(o, o.type
+                in [''SendMessage'', ''GlobalScript'', ''NotifyAllInvolved''])'
+            - message: escalation steps can only be set for operations of Trigger
+                and Internal actions
+              rule: '!has(self.operations) || self.eventSource in [''Trigger'', ''Internal'']
+                || self.operations.all(o, !has(o.escPeriod) && !has(o.escStepFrom)
+                && !has(o.escStepTo))'
+            - message: operation conditions can only be set for operations of Trigger
+                actions
+              rule: '!has(self.operations) || self.eventSource == ''Trigger'' || self.operations.all(o,
+                !has(o.conditions) && !has(o.evalType))'
+            - message: escalation steps and conditions cannot be set for recovery
+                operations
+              rule: '!has(self.recoveryOperations) || self.recoveryOperations.all(o,
+                !has(o.escPeriod) && !has(o.escStepFrom) && !has(o.escStepTo) && !has(o.conditions)
+                && !has(o.evalType))'
+            - message: escalation steps and conditions cannot be set for update operations
+              rule: '!has(self.updateOperations) || self.updateOperations.all(o, !has(o.escPeriod)
+                && !has(o.escStepFrom) && !has(o.escStepTo) && !has(o.conditions)
+                && !has(o.evalType))'
+          status:
+            properties:
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      format: date-time
+                      type: string
+                    message:
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              observedGeneration:
+                format: int64
+                type: integer
+              targets:
+                items:
+                  properties:
+                    actionID:
+                      type: string
+                    instanceUID:
+                      type: string
+                    lastDriftCheck:
+                      format: date-time
+                      type: string
+                    lastReconcileRequest:
+                      type: string
+                    lastTransitionTime:
+                      format: date-time
+                      type: string
+                    message:
+                      type: string
+                    name:
+                      type: string
+                    namespace:
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      type: integer
+                    ready:
+                      type: boolean
+                    reason:
+                      type: string
+                  required:
+                  - name
+                  - namespace
+                  - ready
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - namespace
+                - name
+                x-kubernetes-list-type: map
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

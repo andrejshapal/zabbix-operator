@@ -36,4 +36,98 @@ resources:
   kind: ZabbixTemplateGroup
   path: github.com/andrejshapal/zabbix-operator/api/v1
   version: v1
+- api:
+    crdVersion: v1
+  controller: true
+  domain: swisscom.com
+  group: zabbix
+  kind: ZabbixProxyGroup
+  path: github.com/andrejshapal/zabbix-operator/api/v1
+  version: v1
+- api:
+    crdVersion: v1
+  controller: true
+  domain: swisscom.com
+  group: zabbix
+  kind: ZabbixProxy
+  path: github.com/andrejshapal/zabbix-operator/api/v1
+  version: v1
+- api:
+    crdVersion: v1
+  controller: true
+  domain: swisscom.com
+  group: zabbix
+  kind: ZabbixGlobalMacro
+  path: github.com/andrejshapal/zabbix-operator/api/v1
+  version: v1
+- api:
+    crdVersion: v1
+  controller: true
+  domain: swisscom.com
+  group: zabbix
+  kind: ZabbixTemplate
+  path: github.com/andrejshapal/zabbix-operator/api/v1
+  version: v1
+- api:
+    crdVersion: v1
+  controller: true
+  domain: swisscom.com
+  group: zabbix
+  kind: ZabbixHost
+  path: github.com/andrejshapal/zabbix-operator/api/v1
+  version: v1
+- api:
+    crdVersion: v1
+    namespaced: true
+  controller: true
+  domain: swisscom.com
+  group: zabbix
+  kind: ZabbixRole
+  path: github.com/andrejshapal/zabbix-operator/api/v1
+  version: v1
+- api:
+    crdVersion: v1
+    namespaced: true
+  controller: true
+  domain: swisscom.com
+  group: zabbix
+  kind: ZabbixUserGroup
+  path: github.com/andrejshapal/zabbix-operator/api/v1
+  version: v1
+- api:
+    crdVersion: v1
+    namespaced: true
+  controller: true
+  domain: swisscom.com
+  group: zabbix
+  kind: ZabbixMediaType
+  path: github.com/andrejshapal/zabbix-operator/api/v1
+  version: v1
+- api:
+    crdVersion: v1
+    namespaced: true
+  controller: true
+  domain: swisscom.com
+  group: zabbix
+  kind: ZabbixUser
+  path: github.com/andrejshapal/zabbix-operator/api/v1
+  version: v1
+- api:
+    crdVersion: v1
+    namespaced: true
+  controller: true
+  domain: swisscom.com
+  group: zabbix
+  kind: ZabbixScript
+  path: github.com/andrejshapal/zabbix-operator/api/v1
+  version: v1
+- api:
+    crdVersion: v1
+    namespaced: true
+  controller: true
+  domain: swisscom.com
+  group: zabbix
+  kind: ZabbixAction
+  path: github.com/andrejshapal/zabbix-operator/api/v1
+  version: v1
 version: "3"

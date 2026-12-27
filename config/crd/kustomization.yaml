@@ -5,6 +5,17 @@ resources:
 - bases/zabbix.swisscom.com_zabbixinstances.yaml
 - bases/zabbix.swisscom.com_zabbixhostgroups.yaml
 - bases/zabbix.swisscom.com_zabbixtemplategroups.yaml
+- bases/zabbix.swisscom.com_zabbixproxygroups.yaml
+- bases/zabbix.swisscom.com_zabbixproxies.yaml
+- bases/zabbix.swisscom.com_zabbixglobalmacros.yaml
+- bases/zabbix.swisscom.com_zabbixtemplates.yaml
+- bases/zabbix.swisscom.com_zabbixhosts.yaml
+- bases/zabbix.swisscom.com_zabbixroles.yaml
+- bases/zabbix.swisscom.com_zabbixusergroups.yaml
+- bases/zabbix.swisscom.com_zabbixmediatypes.yaml
+- bases/zabbix.swisscom.com_zabbixusers.yaml
+- bases/zabbix.swisscom.com_zabbixscripts.yaml
+- bases/zabbix.swisscom.com_zabbixactions.yaml
 # +kubebuilder:scaffold:crdkustomizeresource
 
 patches:

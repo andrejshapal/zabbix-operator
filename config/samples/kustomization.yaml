@@ -4,4 +4,16 @@ resources:
 - zabbix_v1_zabbix_b.yaml
 - zabbix_v1_zabbixhostgroup.yaml
 - zabbix_v1_zabbixtemplategroup.yaml
+- zabbix_v1_zabbixproxygroup.yaml
+- zabbix_v1_zabbixproxy.yaml
+- zabbix_v1_zabbixproxy-b.yaml
+- zabbix_v1_zabbixglobalmacro.yaml
+- zabbix_v1_zabbixtemplate.yaml
+- zabbix_v1_zabbixhost.yaml
+- zabbix_v1_zabbixrole.yaml
+- zabbix_v1_zabbixusergroup.yaml
+- zabbix_v1_zabbixmediatype.yaml
+- zabbix_v1_zabbixuser.yaml
+- zabbix_v1_zabbixscript.yaml
+- zabbix_v1_zabbixaction.yaml
 # +kubebuilder:scaffold:manifestskustomizesamples

@@ -36,14 +36,14 @@ import (
 
 func (r *ZabbixInstanceReconciler) reconcileMySQL(ctx context.Context, z *zabbixv1.ZabbixInstance) error {
 	name := z.Name + "-mysql"
-	labels := r.resourceLabels(z, "mysql")
+	labels := r.resourceLabels(z, componentMySQL)
 
 	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: z.Namespace}}
 	_, err := controllerutil.CreateOrUpdate(ctx, r.Client, secret, func() error {
 		if secret.Data == nil {
 			secret.Data = make(map[string][]byte)
 		}
-		for _, key := range []string{"MYSQL_PASSWORD", "MYSQL_ROOT_PASSWORD"} {
+		for _, key := range []string{mysqlPasswordKey, "MYSQL_ROOT_PASSWORD"} {
 			if len(secret.Data[key]) == 0 {
 				password, err := generatePassword()
 				if err != nil {
@@ -70,15 +70,17 @@ func (r *ZabbixInstanceReconciler) reconcileMySQL(ctx context.Context, z *zabbix
 		return fmt.Errorf("reconcile MySQL configuration ConfigMap: %w", err)
 	}
 
-	service := &corev1.Service{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: z.Namespace}}
-	_, err = controllerutil.CreateOrUpdate(ctx, r.Client, service, func() error {
-		service.Labels = labels
-		service.Spec.Type = corev1.ServiceTypeClusterIP
-		service.Spec.Selector = map[string]string{"app.kubernetes.io/name": name}
-		service.Spec.Ports = []corev1.ServicePort{{Name: "mysql", Port: 3306, TargetPort: intstr.FromInt(3306)}}
-		return controllerutil.SetControllerReference(z, service, r.Scheme)
-	})
-	if err != nil {
+	service := &corev1.Service{
+		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: z.Namespace, Labels: labels},
+		Spec: corev1.ServiceSpec{
+			Type:     corev1.ServiceTypeClusterIP,
+			Selector: map[string]string{appNameLabel: name},
+			Ports: []corev1.ServicePort{{
+				Name: componentMySQL, Port: 3306, TargetPort: intstr.FromInt(3306), Protocol: corev1.ProtocolTCP,
+			}},
+		},
+	}
+	if err := r.apply(ctx, z, service); err != nil {
 		return fmt.Errorf("reconcile MySQL Service: %w", err)
 	}
 
@@ -91,13 +93,12 @@ func (r *ZabbixInstanceReconciler) reconcileMySQL(ctx context.Context, z *zabbix
 	if storageSizeGi <= 0 {
 		storageSizeGi = 1
 	}
-	replicas := int32(1)
-	desired := &appsv1.StatefulSet{
-		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: z.Namespace},
+	statefulSet := &appsv1.StatefulSet{
+		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: z.Namespace, Labels: labels},
 		Spec: appsv1.StatefulSetSpec{
-			Replicas:    &replicas,
+			Replicas:    new(int32(1)),
 			ServiceName: name,
-			Selector:    &metav1.LabelSelector{MatchLabels: map[string]string{"app.kubernetes.io/name": name}},
+			Selector:    &metav1.LabelSelector{MatchLabels: map[string]string{appNameLabel: name}},
 			PersistentVolumeClaimRetentionPolicy: &appsv1.StatefulSetPersistentVolumeClaimRetentionPolicy{
 				WhenDeleted: appsv1.DeletePersistentVolumeClaimRetentionPolicyType,
 				WhenScaled:  appsv1.RetainPersistentVolumeClaimRetentionPolicyType,
@@ -105,10 +106,10 @@ func (r *ZabbixInstanceReconciler) reconcileMySQL(ctx context.Context, z *zabbix
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: metav1.ObjectMeta{Labels: labels},
 				Spec: corev1.PodSpec{Containers: []corev1.Container{{
-					Name:            "mysql",
+					Name:            componentMySQL,
 					Image:           image,
 					ImagePullPolicy: corev1.PullIfNotPresent,
-					Ports:           []corev1.ContainerPort{{Name: "mysql", ContainerPort: 3306}},
+					Ports:           []corev1.ContainerPort{{Name: componentMySQL, ContainerPort: 3306, Protocol: corev1.ProtocolTCP}},
 					LivenessProbe:   mysqlProbe(),
 					ReadinessProbe:  mysqlProbe(),
 					StartupProbe:    mysqlStartupProbe(),
@@ -138,13 +139,7 @@ func (r *ZabbixInstanceReconciler) reconcileMySQL(ctx context.Context, z *zabbix
 			}},
 		},
 	}
-	statefulSet := &appsv1.StatefulSet{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: z.Namespace}}
-	_, err = controllerutil.CreateOrUpdate(ctx, r.Client, statefulSet, func() error {
-		statefulSet.Labels = labels
-		statefulSet.Spec = desired.Spec
-		return controllerutil.SetControllerReference(z, statefulSet, r.Scheme)
-	})
-	if err != nil {
+	if err := r.apply(ctx, z, statefulSet); err != nil {
 		return fmt.Errorf("reconcile MySQL StatefulSet: %w", err)
 	}
 	return nil
@@ -175,27 +170,28 @@ func (r *ZabbixInstanceReconciler) deleteMySQLResources(ctx context.Context, z *
 }
 
 func mysqlConnectionConfig(z *zabbixv1.ZabbixInstance, component string) []corev1.EnvVar {
-	if z.Spec.MySQL == nil || !z.Spec.MySQL.Enabled || (component != "server" && component != "web") {
+	if z.Spec.MySQL == nil || !z.Spec.MySQL.Enabled || (component != componentServer && component != componentWeb) {
 		return nil
 	}
 	name := z.Name + "-mysql"
 	return mergeEnv(mysqlDatabaseConfig(), []corev1.EnvVar{
 		{Name: "DB_SERVER_HOST", Value: name},
 		{Name: "DB_SERVER_PORT", Value: "3306"},
-		secretEnvVar("MYSQL_PASSWORD", name, "MYSQL_PASSWORD"),
+		secretEnvVar(mysqlPasswordKey, name, mysqlPasswordKey),
 	})
 }
 
 func mysqlDatabaseConfig() []corev1.EnvVar {
+	const databaseName = "zabbix"
 	return []corev1.EnvVar{
-		{Name: "MYSQL_DATABASE", Value: "zabbix"},
-		{Name: "MYSQL_USER", Value: "zabbix"},
+		{Name: "MYSQL_DATABASE", Value: databaseName},
+		{Name: "MYSQL_USER", Value: databaseName},
 	}
 }
 
 func mysqlContainerEnv(secretName string) []corev1.EnvVar {
 	return []corev1.EnvVar{
-		secretEnvVar("MYSQL_PASSWORD", secretName, "MYSQL_PASSWORD"),
+		secretEnvVar(mysqlPasswordKey, secretName, mysqlPasswordKey),
 		secretEnvVar("MYSQL_ROOT_PASSWORD", secretName, "MYSQL_ROOT_PASSWORD"),
 	}
 }

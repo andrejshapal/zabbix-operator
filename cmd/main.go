@@ -30,6 +30,7 @@ import (
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/config"
 	"sigs.k8s.io/controller-runtime/pkg/healthz"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	"sigs.k8s.io/controller-runtime/pkg/metrics/filters"
@@ -37,9 +38,22 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
 
 	zabbixv1 "github.com/andrejshapal/zabbix-operator/api/v1"
+	zabbixactioncontroller "github.com/andrejshapal/zabbix-operator/internal/controller/zabbixaction"
+	zabbixglobalmacrocontroller "github.com/andrejshapal/zabbix-operator/internal/controller/zabbixglobalmacro"
+	zabbixhostcontroller "github.com/andrejshapal/zabbix-operator/internal/controller/zabbixhost"
 	zabbixhostgroupcontroller "github.com/andrejshapal/zabbix-operator/internal/controller/zabbixhostgroup"
 	zabbixinstancecontroller "github.com/andrejshapal/zabbix-operator/internal/controller/zabbixinstance"
+	zabbixmediatypecontroller "github.com/andrejshapal/zabbix-operator/internal/controller/zabbixmediatype"
+	zabbixproxycontroller "github.com/andrejshapal/zabbix-operator/internal/controller/zabbixproxy"
+	zabbixproxygroupcontroller "github.com/andrejshapal/zabbix-operator/internal/controller/zabbixproxygroup"
+	zabbixrolecontroller "github.com/andrejshapal/zabbix-operator/internal/controller/zabbixrole"
+	zabbixscriptcontroller "github.com/andrejshapal/zabbix-operator/internal/controller/zabbixscript"
+	"github.com/andrejshapal/zabbix-operator/internal/controller/zabbixsync"
+	zabbixtemplatecontroller "github.com/andrejshapal/zabbix-operator/internal/controller/zabbixtemplate"
 	zabbixtemplategroupcontroller "github.com/andrejshapal/zabbix-operator/internal/controller/zabbixtemplategroup"
+	zabbixusercontroller "github.com/andrejshapal/zabbix-operator/internal/controller/zabbixuser"
+	zabbixusergroupcontroller "github.com/andrejshapal/zabbix-operator/internal/controller/zabbixusergroup"
+	"github.com/andrejshapal/zabbix-operator/internal/zabbixapi"
 	// +kubebuilder:scaffold:imports
 )
 
@@ -65,8 +79,12 @@ func main() {
 	var probeAddr string
 	var secureMetrics bool
 	var enableHTTP2 bool
-	var operatorConfigMapName, operatorConfigMapNamespace string
+	var operatorConfigMapName, operatorConfigMapNamespace, operatorNamespace string
 	var defaultResyncPeriod time.Duration
+	var resyncJitter int
+	var maxConcurrentReconciles int
+	var maxConcurrentInstances int
+	var maxConcurrentRequestsPerInstance int
 	var tlsOpts []func(*tls.Config)
 	flag.StringVar(&metricsAddr, "metrics-bind-address", "0", "The address the metrics endpoint binds to. "+
 		"Use :8443 for HTTPS or :8080 for HTTP, or leave as 0 to disable the metrics service.")
@@ -87,9 +105,24 @@ func main() {
 	flag.StringVar(&metricsCertKey, "metrics-cert-key", "tls.key", "The name of the metrics server key file.")
 	flag.BoolVar(&enableHTTP2, "enable-http2", false,
 		"If set, HTTP/2 will be enabled for the metrics and webhook servers")
-	flag.StringVar(&operatorConfigMapName, "operator-config-map-name", "", "Name of the ConfigMap containing operator-wide Zabbix environment configuration.")
-	flag.StringVar(&operatorConfigMapNamespace, "operator-config-map-namespace", os.Getenv("POD_NAMESPACE"), "Namespace of the ConfigMap containing operator-wide Zabbix environment configuration.")
-	flag.DurationVar(&defaultResyncPeriod, "default-resync-period", 10*time.Minute, "Default successful Zabbix host/template group resynchronization interval. Set to 0 to disable periodic resynchronization.")
+	flag.StringVar(&operatorConfigMapName, "operator-config-map-name", "",
+		"Name of the ConfigMap containing operator-wide Zabbix environment configuration.")
+	flag.StringVar(&operatorConfigMapNamespace, "operator-config-map-namespace", os.Getenv("POD_NAMESPACE"),
+		"Namespace of the ConfigMap containing operator-wide Zabbix environment configuration.")
+	flag.StringVar(&operatorNamespace, "operator-namespace", os.Getenv("POD_NAMESPACE"),
+		"Namespace of the operator, from which Secrets referenced by cluster-scoped resources "+
+			"(e.g. proxy PSKs, macro values and passwords) are read.")
+	flag.DurationVar(&defaultResyncPeriod, "default-resync-period", 10*time.Minute,
+		"Default resynchronization interval of successfully reconciled Zabbix host/template/proxy groups, "+
+			"proxies, global macros, templates, hosts, roles, user groups, users, media types, scripts and actions. "+
+			"Set to 0 to disable periodic resynchronization.")
+	flag.IntVar(&resyncJitter, "resync-jitter", 20, "Percentage variation of periodic resync intervals (0-99).")
+	flag.IntVar(&maxConcurrentReconciles, "max-concurrent-reconciles", 5,
+		"Maximum concurrent resource reconciliations per controller.")
+	flag.IntVar(&maxConcurrentInstances, "max-concurrent-instances", 3,
+		"Maximum concurrent target instances per resource.")
+	flag.IntVar(&maxConcurrentRequestsPerInstance, "max-concurrent-requests-per-instance", 10,
+		"Maximum number of concurrent requests per instance.")
 	opts := zap.Options{
 		Development: true,
 	}
@@ -97,6 +130,15 @@ func main() {
 	flag.Parse()
 
 	ctrl.SetLogger(zap.New(zap.UseFlagOptions(&opts)))
+	if maxConcurrentReconciles < 1 || maxConcurrentInstances < 1 || maxConcurrentRequestsPerInstance < 1 {
+		setupLog.Error(nil, "Concurrency limits must all be positive")
+		os.Exit(1)
+	}
+	if resyncJitter < 0 || resyncJitter > 99 || defaultResyncPeriod < 0 {
+		setupLog.Error(nil, "Resync period must be nonnegative and jitter must be between 0 and 99")
+		os.Exit(1)
+	}
+	zabbixapi.ConfigureTransport(maxConcurrentRequestsPerInstance)
 
 	// if the enable-http2 flag is false (the default), http/2 should be disabled
 	// due to its vulnerabilities. More specifically, disabling http/2 will
@@ -167,6 +209,7 @@ func main() {
 	}
 
 	mgr, err := ctrl.NewManager(ctrl.GetConfigOrDie(), ctrl.Options{
+		Controller:             config.Controller{MaxConcurrentReconciles: maxConcurrentReconciles},
 		Scheme:                 scheme,
 		Metrics:                metricsServerOptions,
 		WebhookServer:          webhookServer,
@@ -195,25 +238,37 @@ func main() {
 		Scheme:                     mgr.GetScheme(),
 		OperatorConfigMapName:      operatorConfigMapName,
 		OperatorConfigMapNamespace: operatorConfigMapNamespace,
+		DefaultResyncPeriod:        &defaultResyncPeriod,
+		ResyncJitter:               resyncJitter,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "zabbixinstance")
 		os.Exit(1)
 	}
-	if err := (&zabbixhostgroupcontroller.ZabbixHostGroupReconciler{
-		Client:              mgr.GetClient(),
-		Scheme:              mgr.GetScheme(),
-		DefaultResyncPeriod: &defaultResyncPeriod,
-	}).SetupWithManager(mgr); err != nil {
-		setupLog.Error(err, "Failed to create controller", "controller", "zabbixhostgroup")
-		os.Exit(1)
+	options := zabbixsync.Options{Client: mgr.GetClient(), Scheme: mgr.GetScheme(), OperatorNamespace: operatorNamespace,
+		DefaultResyncPeriod: &defaultResyncPeriod, MaxConcurrentInstances: maxConcurrentInstances, ResyncJitter: resyncJitter}
+	controllers := []struct {
+		name       string
+		controller interface{ SetupWithManager(ctrl.Manager) error }
+	}{
+		{"zabbixhostgroup", zabbixhostgroupcontroller.NewReconciler(options)},
+		{"zabbixtemplategroup", zabbixtemplategroupcontroller.NewReconciler(options)},
+		{"zabbixproxygroup", zabbixproxygroupcontroller.NewReconciler(options)},
+		{"zabbixproxy", zabbixproxycontroller.NewReconciler(options)},
+		{"zabbixglobalmacro", zabbixglobalmacrocontroller.NewReconciler(options)},
+		{"zabbixtemplate", zabbixtemplatecontroller.NewReconciler(options)},
+		{"zabbixhost", zabbixhostcontroller.NewReconciler(options)},
+		{"zabbixrole", (*zabbixrolecontroller.ZabbixRoleReconciler)(&options)},
+		{"zabbixusergroup", (*zabbixusergroupcontroller.ZabbixUserGroupReconciler)(&options)},
+		{"zabbixmediatype", (*zabbixmediatypecontroller.ZabbixMediaTypeReconciler)(&options)},
+		{"zabbixuser", (*zabbixusercontroller.ZabbixUserReconciler)(&options)},
+		{"zabbixscript", (*zabbixscriptcontroller.ZabbixScriptReconciler)(&options)},
+		{"zabbixaction", (*zabbixactioncontroller.ZabbixActionReconciler)(&options)},
 	}
-	if err := (&zabbixtemplategroupcontroller.ZabbixTemplateGroupReconciler{
-		Client:              mgr.GetClient(),
-		Scheme:              mgr.GetScheme(),
-		DefaultResyncPeriod: &defaultResyncPeriod,
-	}).SetupWithManager(mgr); err != nil {
-		setupLog.Error(err, "Failed to create controller", "controller", "zabbixtemplategroup")
-		os.Exit(1)
+	for _, entry := range controllers {
+		if err := entry.controller.SetupWithManager(mgr); err != nil {
+			setupLog.Error(err, "Failed to create controller", "controller", entry.name)
+			os.Exit(1)
+		}
 	}
 	// +kubebuilder:scaffold:builder
 

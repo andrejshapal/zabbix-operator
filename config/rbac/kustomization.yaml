@@ -22,6 +22,39 @@ resources:
 # default, aiding admins in cluster management. Those roles are
 # not used by the zabbix-operator itself. You can comment the following lines
 # if you do not want those helpers be installed with your Project.
+- zabbixaction_admin_role.yaml
+- zabbixaction_editor_role.yaml
+- zabbixaction_viewer_role.yaml
+- zabbixscript_admin_role.yaml
+- zabbixscript_editor_role.yaml
+- zabbixscript_viewer_role.yaml
+- zabbixuser_admin_role.yaml
+- zabbixuser_editor_role.yaml
+- zabbixuser_viewer_role.yaml
+- zabbixmediatype_admin_role.yaml
+- zabbixmediatype_editor_role.yaml
+- zabbixmediatype_viewer_role.yaml
+- zabbixusergroup_admin_role.yaml
+- zabbixusergroup_editor_role.yaml
+- zabbixusergroup_viewer_role.yaml
+- zabbixrole_admin_role.yaml
+- zabbixrole_editor_role.yaml
+- zabbixrole_viewer_role.yaml
+- zabbixhost_admin_role.yaml
+- zabbixhost_editor_role.yaml
+- zabbixhost_viewer_role.yaml
+- zabbixtemplate_admin_role.yaml
+- zabbixtemplate_editor_role.yaml
+- zabbixtemplate_viewer_role.yaml
+- zabbixglobalmacro_admin_role.yaml
+- zabbixglobalmacro_editor_role.yaml
+- zabbixglobalmacro_viewer_role.yaml
+- zabbixproxy_admin_role.yaml
+- zabbixproxy_editor_role.yaml
+- zabbixproxy_viewer_role.yaml
+- zabbixproxygroup_admin_role.yaml
+- zabbixproxygroup_editor_role.yaml
+- zabbixproxygroup_viewer_role.yaml
 - zabbixtemplategroup_admin_role.yaml
 - zabbixtemplategroup_editor_role.yaml
 - zabbixtemplategroup_viewer_role.yaml

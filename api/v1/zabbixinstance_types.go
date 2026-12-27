@@ -36,6 +36,10 @@ type ZabbixInstanceSpec struct {
 	ZabbixWebServer *ZabbixWebServer `json:"webServer,omitempty"`
 	// +kubebuilder:default:={}
 	ZabbixAgent *ZabbixAgent `json:"agent,omitempty"`
+	// Authentication configures the authentication settings in Zabbix. When it is not set, the
+	// operator does not manage them.
+	// +optional
+	Authentication *ZabbixAuthentication `json:"authentication,omitempty"`
 }
 
 type ZabbixMySQL struct {

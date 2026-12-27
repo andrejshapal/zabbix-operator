@@ -27,10 +27,5 @@ data:
     server:
       - name: ZBX_DEBUGLEVEL
         value: "3"
-      - name: ZBX_STARTTELEMETRYQUERYPOLLERS
-        valueFrom:
-          secretKeyRef:
-            name: zabbix-config
-            key: pollers
     # webServer: []
     # agent: []

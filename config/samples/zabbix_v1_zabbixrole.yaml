@@ -1,0 +1,37 @@
+apiVersion: zabbix.swisscom.com/v1
+kind: ZabbixRole
+metadata:
+  labels:
+    app.kubernetes.io/name: zabbix-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: operators
+spec:
+  zabbixInstanceSelector:
+    matchLabels:
+      env: test
+  name: Operators
+  type: Admin
+  # The operator owns all rules: unlisted UI elements, modules and actions get the default access.
+  uiDefaultAccess: Enabled
+  ui:
+    - name: administration.general
+      access: Disabled
+  servicesRead:
+    mode: All
+  servicesWrite:
+    mode: Tagged
+    tag:
+      tag: team
+      value: ops
+  # Modules are referenced by the ID from their manifest.
+  # modules:
+  #   - id: clock
+  #     access: Disabled
+  apiAccess: Enabled
+  apiMode: DenyList
+  apiMethods:
+    - user.*
+  actionsDefaultAccess: Enabled
+  actions:
+    - name: edit_maintenance
+      access: Disabled

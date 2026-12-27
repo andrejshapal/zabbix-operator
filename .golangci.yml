@@ -1,6 +1,9 @@
 version: "2"
 run:
   allow-parallel-runners: true
+  tests: true
+  build-tags:
+    - e2e
 linters:
   default: none
   enable:
@@ -23,12 +26,7 @@ linters:
     - unconvert
     - unparam
     - unused
-    - logcheck
   settings:
-    custom:
-      logcheck:
-        type: "module"
-        description: Checks Go logging calls for Kubernetes logging conventions.
     depguard:
       rules:
         forbid-sort-pkg:

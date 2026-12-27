@@ -1,0 +1,2758 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.22.0
+  name: zabbixhosts.zabbix.swisscom.com
+spec:
+  group: zabbix.swisscom.com
+  names:
+    kind: ZabbixHost
+    listKind: ZabbixHostList
+    plural: zabbixhosts
+    singular: zabbixhost
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.host
+      name: Host
+      type: string
+    - jsonPath: .status.conditions[?(@.type=='Ready')].status
+      name: Ready
+      type: string
+    name: v1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            type: string
+          kind:
+            type: string
+          metadata:
+            type: object
+          spec:
+            properties:
+              description:
+                type: string
+              discovery_rules:
+                items:
+                  properties:
+                    allow_traps:
+                      enum:
+                      - "NO"
+                      - "YES"
+                      type: string
+                    allowed_hosts:
+                      type: string
+                    authtype:
+                      enum:
+                      - NONE
+                      - BASIC
+                      - NTLM
+                      - KERBEROS
+                      - DIGEST
+                      - PASSWORD
+                      - PUBLIC_KEY
+                      type: string
+                    delay:
+                      type: string
+                    description:
+                      type: string
+                    discover:
+                      enum:
+                      - DISCOVER
+                      - NO_DISCOVER
+                      type: string
+                    enabled_lifetime:
+                      type: string
+                    enabled_lifetime_type:
+                      enum:
+                      - DISABLE_AFTER
+                      - DISABLE_NEVER
+                      - DISABLE_IMMEDIATELY
+                      type: string
+                    filter:
+                      properties:
+                        conditions:
+                          items:
+                            properties:
+                              formulaid:
+                                type: string
+                              macro:
+                                type: string
+                              operator:
+                                enum:
+                                - MATCHES_REGEX
+                                - NOT_MATCHES_REGEX
+                                - EXISTS
+                                - NOT_EXISTS
+                                type: string
+                              value:
+                                type: string
+                            required:
+                            - macro
+                            type: object
+                          type: array
+                          x-kubernetes-list-type: atomic
+                        evaltype:
+                          enum:
+                          - AND_OR
+                          - AND
+                          - OR
+                          - FORMULA
+                          type: string
+                        formula:
+                          type: string
+                      type: object
+                    follow_redirects:
+                      enum:
+                      - "NO"
+                      - "YES"
+                      type: string
+                    graph_prototypes:
+                      items:
+                        properties:
+                          discover:
+                            enum:
+                            - DISCOVER
+                            - NO_DISCOVER
+                            type: string
+                          graph_items:
+                            items:
+                              properties:
+                                calc_fnc:
+                                  enum:
+                                  - MIN
+                                  - AVG
+                                  - MAX
+                                  - ALL
+                                  - LAST
+                                  type: string
+                                color:
+                                  type: string
+                                drawtype:
+                                  enum:
+                                  - SINGLE_LINE
+                                  - FILLED_REGION
+                                  - BOLD_LINE
+                                  - DOTTED_LINE
+                                  - DASHED_LINE
+                                  - GRADIENT_LINE
+                                  type: string
+                                item:
+                                  properties:
+                                    host:
+                                      type: string
+                                    key:
+                                      type: string
+                                  required:
+                                  - host
+                                  - key
+                                  type: object
+                                sortorder:
+                                  type: string
+                                type:
+                                  enum:
+                                  - SIMPLE
+                                  - GRAPH_SUM
+                                  type: string
+                                yaxisside:
+                                  enum:
+                                  - LEFT
+                                  - RIGHT
+                                  type: string
+                              required:
+                              - item
+                              type: object
+                            minItems: 1
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          height:
+                            type: string
+                          name:
+                            type: string
+                          percent_left:
+                            type: string
+                          percent_right:
+                            type: string
+                          show_3d:
+                            enum:
+                            - "NO"
+                            - "YES"
+                            type: string
+                          show_legend:
+                            enum:
+                            - "NO"
+                            - "YES"
+                            type: string
+                          show_triggers:
+                            enum:
+                            - "NO"
+                            - "YES"
+                            type: string
+                          show_work_period:
+                            enum:
+                            - "NO"
+                            - "YES"
+                            type: string
+                          type:
+                            enum:
+                            - NORMAL
+                            - STACKED
+                            - PIE
+                            - EXPLODED
+                            type: string
+                          uuid:
+                            type: string
+                          width:
+                            type: string
+                          yaxismax:
+                            type: string
+                          yaxismin:
+                            type: string
+                          ymax_item_1:
+                            properties:
+                              host:
+                                type: string
+                              key:
+                                type: string
+                            required:
+                            - host
+                            - key
+                            type: object
+                          ymax_type_1:
+                            enum:
+                            - CALCULATED
+                            - FIXED
+                            - ITEM
+                            type: string
+                          ymin_item_1:
+                            properties:
+                              host:
+                                type: string
+                              key:
+                                type: string
+                            required:
+                            - host
+                            - key
+                            type: object
+                          ymin_type_1:
+                            enum:
+                            - CALCULATED
+                            - FIXED
+                            - ITEM
+                            type: string
+                        required:
+                        - graph_items
+                        - name
+                        type: object
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    headers:
+                      items:
+                        properties:
+                          name:
+                            type: string
+                          value:
+                            type: string
+                        required:
+                        - name
+                        - value
+                        type: object
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    host_prototypes:
+                      items:
+                        properties:
+                          custom_interfaces:
+                            enum:
+                            - "NO"
+                            - "YES"
+                            type: string
+                          discover:
+                            enum:
+                            - DISCOVER
+                            - NO_DISCOVER
+                            type: string
+                          group_prototypes:
+                            items:
+                              properties:
+                                name:
+                                  type: string
+                              required:
+                              - name
+                              type: object
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          host:
+                            type: string
+                          hostGroupRefs:
+                            items:
+                              properties:
+                                name:
+                                  minLength: 1
+                                  type: string
+                              required:
+                              - name
+                              type: object
+                            maxItems: 100
+                            minItems: 1
+                            type: array
+                            x-kubernetes-list-map-keys:
+                            - name
+                            x-kubernetes-list-type: map
+                          interfaces:
+                            items:
+                              properties:
+                                default:
+                                  enum:
+                                  - "NO"
+                                  - "YES"
+                                  type: string
+                                details:
+                                  properties:
+                                    authpassphrase:
+                                      type: string
+                                    authprotocol:
+                                      enum:
+                                      - MD5
+                                      - SHA1
+                                      - SHA224
+                                      - SHA256
+                                      - SHA384
+                                      - SHA512
+                                      type: string
+                                    bulk:
+                                      enum:
+                                      - "NO"
+                                      - "YES"
+                                      type: string
+                                    community:
+                                      type: string
+                                    contextname:
+                                      type: string
+                                    max_repetitions:
+                                      type: string
+                                    privpassphrase:
+                                      type: string
+                                    privprotocol:
+                                      enum:
+                                      - DES
+                                      - AES128
+                                      - AES192
+                                      - AES256
+                                      - AES192C
+                                      - AES256C
+                                      type: string
+                                    securitylevel:
+                                      enum:
+                                      - NOAUTHNOPRIV
+                                      - AUTHNOPRIV
+                                      - AUTHPRIV
+                                      type: string
+                                    securityname:
+                                      type: string
+                                    version:
+                                      enum:
+                                      - SNMPV1
+                                      - SNMPV2
+                                      - SNMPV3
+                                      type: string
+                                  type: object
+                                dns:
+                                  type: string
+                                ip:
+                                  type: string
+                                port:
+                                  type: string
+                                type:
+                                  enum:
+                                  - ZABBIX
+                                  - SNMP
+                                  - IPMI
+                                  - JMX
+                                  type: string
+                                useip:
+                                  enum:
+                                  - "NO"
+                                  - "YES"
+                                  type: string
+                              type: object
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          inventory_mode:
+                            enum:
+                            - DISABLED
+                            - MANUAL
+                            - AUTOMATIC
+                            type: string
+                          macros:
+                            items:
+                              properties:
+                                description:
+                                  type: string
+                                macro:
+                                  maxLength: 255
+                                  minLength: 4
+                                  pattern: ^\{\$[A-Z0-9_.]+(:.*)?\}$
+                                  type: string
+                                type:
+                                  default: TEXT
+                                  enum:
+                                  - TEXT
+                                  - SECRET_TEXT
+                                  - VAULT
+                                  type: string
+                                value:
+                                  maxLength: 2048
+                                  type: string
+                                valueFrom:
+                                  properties:
+                                    secretKeyRef:
+                                      properties:
+                                        key:
+                                          minLength: 1
+                                          type: string
+                                        name:
+                                          minLength: 1
+                                          type: string
+                                      required:
+                                      - key
+                                      - name
+                                      type: object
+                                  required:
+                                  - secretKeyRef
+                                  type: object
+                              required:
+                              - macro
+                              type: object
+                              x-kubernetes-validations:
+                              - message: value and valueFrom are mutually exclusive
+                                rule: '!has(self.value) || !has(self.valueFrom)'
+                              - message: secret macros must read their value from
+                                  a Secret using valueFrom
+                                rule: '!has(self.type) || self.type != ''SECRET_TEXT''
+                                  || has(self.valueFrom)'
+                              - message: vault macros require a value
+                                rule: '!has(self.type) || self.type != ''VAULT'' ||
+                                  has(self.valueFrom) || (has(self.value) && size(self.value)
+                                  != 0)'
+                            maxItems: 100
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          name:
+                            type: string
+                          status:
+                            enum:
+                            - ENABLED
+                            - DISABLED
+                            type: string
+                          tags:
+                            items:
+                              properties:
+                                tag:
+                                  type: string
+                                value:
+                                  type: string
+                              required:
+                              - tag
+                              type: object
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          templateRefs:
+                            items:
+                              properties:
+                                name:
+                                  minLength: 1
+                                  type: string
+                              required:
+                              - name
+                              type: object
+                            maxItems: 100
+                            type: array
+                            x-kubernetes-list-map-keys:
+                            - name
+                            x-kubernetes-list-type: map
+                          uuid:
+                            type: string
+                        required:
+                        - host
+                        - hostGroupRefs
+                        type: object
+                      maxItems: 10
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    http_proxy:
+                      type: string
+                    interface_ref:
+                      type: string
+                    ipmi_sensor:
+                      type: string
+                    item_prototypes:
+                      items:
+                        properties:
+                          allow_traps:
+                            enum:
+                            - "NO"
+                            - "YES"
+                            type: string
+                          allowed_hosts:
+                            type: string
+                          authtype:
+                            enum:
+                            - NONE
+                            - BASIC
+                            - NTLM
+                            - KERBEROS
+                            - DIGEST
+                            - PASSWORD
+                            - PUBLIC_KEY
+                            type: string
+                          delay:
+                            type: string
+                          description:
+                            type: string
+                          discover:
+                            enum:
+                            - DISCOVER
+                            - NO_DISCOVER
+                            type: string
+                          follow_redirects:
+                            enum:
+                            - "NO"
+                            - "YES"
+                            type: string
+                          headers:
+                            items:
+                              properties:
+                                name:
+                                  type: string
+                                value:
+                                  type: string
+                              required:
+                              - name
+                              - value
+                              type: object
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          history:
+                            type: string
+                          http_proxy:
+                            type: string
+                          interface_ref:
+                            type: string
+                          ipmi_sensor:
+                            type: string
+                          jmx_endpoint:
+                            type: string
+                          key:
+                            type: string
+                          logtimefmt:
+                            type: string
+                          master_item:
+                            properties:
+                              key:
+                                type: string
+                            required:
+                            - key
+                            type: object
+                          name:
+                            type: string
+                          output_format:
+                            enum:
+                            - RAW
+                            - JSON
+                            type: string
+                          parameters:
+                            items:
+                              properties:
+                                name:
+                                  type: string
+                                value:
+                                  type: string
+                              required:
+                              - name
+                              type: object
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          params:
+                            type: string
+                          password:
+                            type: string
+                          post_type:
+                            enum:
+                            - RAW
+                            - JSON
+                            - XML
+                            type: string
+                          posts:
+                            type: string
+                          preprocessing:
+                            items:
+                              properties:
+                                error_handler:
+                                  enum:
+                                  - ORIGINAL_ERROR
+                                  - DISCARD_VALUE
+                                  - CUSTOM_VALUE
+                                  - CUSTOM_ERROR
+                                  type: string
+                                error_handler_params:
+                                  type: string
+                                parameters:
+                                  items:
+                                    type: string
+                                  type: array
+                                  x-kubernetes-list-type: atomic
+                                type:
+                                  enum:
+                                  - MULTIPLIER
+                                  - RTRIM
+                                  - LTRIM
+                                  - TRIM
+                                  - REGEX
+                                  - BOOL_TO_DECIMAL
+                                  - OCTAL_TO_DECIMAL
+                                  - HEX_TO_DECIMAL
+                                  - SIMPLE_CHANGE
+                                  - CHANGE_PER_SECOND
+                                  - XMLPATH
+                                  - JSONPATH
+                                  - IN_RANGE
+                                  - MATCHES_REGEX
+                                  - NOT_MATCHES_REGEX
+                                  - CHECK_JSON_ERROR
+                                  - CHECK_XML_ERROR
+                                  - CHECK_REGEX_ERROR
+                                  - CHECK_NOT_SUPPORTED
+                                  - DISCARD_UNCHANGED
+                                  - DISCARD_UNCHANGED_HEARTBEAT
+                                  - JAVASCRIPT
+                                  - PROMETHEUS_PATTERN
+                                  - PROMETHEUS_TO_JSON
+                                  - CSV_TO_JSON
+                                  - STR_REPLACE
+                                  - XML_TO_JSON
+                                  - SNMP_WALK_VALUE
+                                  - SNMP_WALK_TO_JSON
+                                  - SNMP_GET_VALUE
+                                  type: string
+                              required:
+                              - type
+                              type: object
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          privatekey:
+                            type: string
+                          publickey:
+                            type: string
+                          query_fields:
+                            items:
+                              properties:
+                                name:
+                                  type: string
+                                value:
+                                  type: string
+                              required:
+                              - name
+                              type: object
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          request_method:
+                            enum:
+                            - GET
+                            - POST
+                            - PUT
+                            - HEAD
+                            type: string
+                          retrieve_mode:
+                            enum:
+                            - BODY
+                            - HEADERS
+                            - BOTH
+                            type: string
+                          snmp_oid:
+                            type: string
+                          ssl_cert_file:
+                            type: string
+                          ssl_key_file:
+                            type: string
+                          ssl_key_password:
+                            type: string
+                          status:
+                            enum:
+                            - ENABLED
+                            - DISABLED
+                            type: string
+                          status_codes:
+                            type: string
+                          tags:
+                            items:
+                              properties:
+                                tag:
+                                  type: string
+                                value:
+                                  type: string
+                              required:
+                              - tag
+                              type: object
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          timeout:
+                            type: string
+                          trends:
+                            type: string
+                          trigger_prototypes:
+                            items:
+                              properties:
+                                correlation_mode:
+                                  enum:
+                                  - DISABLED
+                                  - TAG_VALUE
+                                  type: string
+                                correlation_tag:
+                                  type: string
+                                dependencies:
+                                  items:
+                                    properties:
+                                      expression:
+                                        type: string
+                                      name:
+                                        type: string
+                                      recovery_expression:
+                                        type: string
+                                    required:
+                                    - expression
+                                    - name
+                                    type: object
+                                  type: array
+                                  x-kubernetes-list-type: atomic
+                                description:
+                                  type: string
+                                discover:
+                                  enum:
+                                  - DISCOVER
+                                  - NO_DISCOVER
+                                  type: string
+                                event_name:
+                                  type: string
+                                expression:
+                                  type: string
+                                manual_close:
+                                  enum:
+                                  - "NO"
+                                  - "YES"
+                                  type: string
+                                name:
+                                  type: string
+                                opdata:
+                                  type: string
+                                priority:
+                                  enum:
+                                  - NOT_CLASSIFIED
+                                  - INFO
+                                  - WARNING
+                                  - AVERAGE
+                                  - HIGH
+                                  - DISASTER
+                                  type: string
+                                recovery_expression:
+                                  type: string
+                                recovery_mode:
+                                  enum:
+                                  - EXPRESSION
+                                  - RECOVERY_EXPRESSION
+                                  - NONE
+                                  type: string
+                                status:
+                                  enum:
+                                  - ENABLED
+                                  - DISABLED
+                                  type: string
+                                tags:
+                                  items:
+                                    properties:
+                                      tag:
+                                        type: string
+                                      value:
+                                        type: string
+                                    required:
+                                    - tag
+                                    type: object
+                                  type: array
+                                  x-kubernetes-list-type: atomic
+                                type:
+                                  enum:
+                                  - SINGLE
+                                  - MULTIPLE
+                                  type: string
+                                url:
+                                  type: string
+                                url_name:
+                                  type: string
+                                uuid:
+                                  type: string
+                              required:
+                              - expression
+                              - name
+                              type: object
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          type:
+                            enum:
+                            - ZABBIX_PASSIVE
+                            - TRAP
+                            - SIMPLE
+                            - INTERNAL
+                            - ZABBIX_ACTIVE
+                            - EXTERNAL
+                            - ODBC
+                            - IPMI
+                            - SSH
+                            - TELNET
+                            - CALCULATED
+                            - JMX
+                            - SNMP_TRAP
+                            - DEPENDENT
+                            - HTTP_AGENT
+                            - SNMP_AGENT
+                            - SCRIPT
+                            - BROWSER
+                            type: string
+                          units:
+                            type: string
+                          url:
+                            type: string
+                          username:
+                            type: string
+                          uuid:
+                            type: string
+                          value_type:
+                            enum:
+                            - FLOAT
+                            - CHAR
+                            - LOG
+                            - UNSIGNED
+                            - TEXT
+                            - BINARY
+                            type: string
+                          valuemap:
+                            properties:
+                              name:
+                                type: string
+                            required:
+                            - name
+                            type: object
+                          verify_host:
+                            enum:
+                            - "NO"
+                            - "YES"
+                            type: string
+                          verify_peer:
+                            enum:
+                            - "NO"
+                            - "YES"
+                            type: string
+                        required:
+                        - key
+                        - name
+                        type: object
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    jmx_endpoint:
+                      type: string
+                    key:
+                      type: string
+                    lifetime:
+                      type: string
+                    lifetime_type:
+                      enum:
+                      - DELETE_AFTER
+                      - DELETE_NEVER
+                      - DELETE_IMMEDIATELY
+                      type: string
+                    lld_macro_paths:
+                      items:
+                        properties:
+                          lld_macro:
+                            type: string
+                          path:
+                            type: string
+                        required:
+                        - lld_macro
+                        - path
+                        type: object
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    master_item:
+                      properties:
+                        key:
+                          type: string
+                      required:
+                      - key
+                      type: object
+                    name:
+                      type: string
+                    overrides:
+                      items:
+                        properties:
+                          filter:
+                            properties:
+                              conditions:
+                                items:
+                                  properties:
+                                    formulaid:
+                                      type: string
+                                    macro:
+                                      type: string
+                                    operator:
+                                      enum:
+                                      - MATCHES_REGEX
+                                      - NOT_MATCHES_REGEX
+                                      - EXISTS
+                                      - NOT_EXISTS
+                                      type: string
+                                    value:
+                                      type: string
+                                  required:
+                                  - macro
+                                  type: object
+                                type: array
+                                x-kubernetes-list-type: atomic
+                              evaltype:
+                                enum:
+                                - AND_OR
+                                - AND
+                                - OR
+                                - FORMULA
+                                type: string
+                              formula:
+                                type: string
+                            type: object
+                          name:
+                            type: string
+                          operations:
+                            items:
+                              properties:
+                                delay:
+                                  type: string
+                                discover:
+                                  enum:
+                                  - DISCOVER
+                                  - NO_DISCOVER
+                                  type: string
+                                history:
+                                  type: string
+                                inventory_mode:
+                                  enum:
+                                  - DISABLED
+                                  - MANUAL
+                                  - AUTOMATIC
+                                  type: string
+                                operationobject:
+                                  enum:
+                                  - ITEM_PROTOTYPE
+                                  - TRIGGER_PROTOTYPE
+                                  - GRAPH_PROTOTYPE
+                                  - HOST_PROTOTYPE
+                                  - LLD_RULE_PROTOTYPE
+                                  type: string
+                                operator:
+                                  enum:
+                                  - EQUAL
+                                  - NOT_EQUAL
+                                  - LIKE
+                                  - NOT_LIKE
+                                  - REGEXP
+                                  - NOT_REGEXP
+                                  type: string
+                                severity:
+                                  enum:
+                                  - NOT_CLASSIFIED
+                                  - INFO
+                                  - WARNING
+                                  - AVERAGE
+                                  - HIGH
+                                  - DISASTER
+                                  type: string
+                                status:
+                                  enum:
+                                  - ENABLED
+                                  - DISABLED
+                                  type: string
+                                tags:
+                                  items:
+                                    properties:
+                                      tag:
+                                        type: string
+                                      value:
+                                        type: string
+                                    required:
+                                    - tag
+                                    type: object
+                                  type: array
+                                  x-kubernetes-list-type: atomic
+                                templateRefs:
+                                  items:
+                                    properties:
+                                      name:
+                                        minLength: 1
+                                        type: string
+                                    required:
+                                    - name
+                                    type: object
+                                  maxItems: 100
+                                  type: array
+                                  x-kubernetes-list-map-keys:
+                                  - name
+                                  x-kubernetes-list-type: map
+                                trends:
+                                  type: string
+                                value:
+                                  type: string
+                              type: object
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          step:
+                            type: string
+                          stop:
+                            enum:
+                            - NO_STOP
+                            - STOP
+                            type: string
+                        required:
+                        - name
+                        - step
+                        type: object
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    parameters:
+                      items:
+                        properties:
+                          name:
+                            type: string
+                          value:
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    params:
+                      type: string
+                    parent_discovery_rule:
+                      properties:
+                        key:
+                          type: string
+                      required:
+                      - key
+                      type: object
+                    password:
+                      type: string
+                    post_type:
+                      enum:
+                      - RAW
+                      - JSON
+                      - XML
+                      type: string
+                    posts:
+                      type: string
+                    preprocessing:
+                      items:
+                        properties:
+                          error_handler:
+                            enum:
+                            - ORIGINAL_ERROR
+                            - DISCARD_VALUE
+                            - CUSTOM_VALUE
+                            - CUSTOM_ERROR
+                            type: string
+                          error_handler_params:
+                            type: string
+                          parameters:
+                            items:
+                              type: string
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          type:
+                            enum:
+                            - REGEX
+                            - XMLPATH
+                            - JSONPATH
+                            - MATCHES_REGEX
+                            - NOT_MATCHES_REGEX
+                            - CHECK_JSON_ERROR
+                            - CHECK_XML_ERROR
+                            - DISCARD_UNCHANGED_HEARTBEAT
+                            - JAVASCRIPT
+                            - PROMETHEUS_TO_JSON
+                            - CSV_TO_JSON
+                            - STR_REPLACE
+                            - XML_TO_JSON
+                            - SNMP_WALK_VALUE
+                            - SNMP_WALK_TO_JSON
+                            - SNMP_GET_VALUE
+                            type: string
+                        required:
+                        - type
+                        type: object
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    privatekey:
+                      type: string
+                    publickey:
+                      type: string
+                    query_fields:
+                      items:
+                        properties:
+                          name:
+                            type: string
+                          value:
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    request_method:
+                      enum:
+                      - GET
+                      - POST
+                      - PUT
+                      - HEAD
+                      type: string
+                    retrieve_mode:
+                      enum:
+                      - BODY
+                      - HEADERS
+                      - BOTH
+                      type: string
+                    snmp_oid:
+                      type: string
+                    ssl_cert_file:
+                      type: string
+                    ssl_key_file:
+                      type: string
+                    ssl_key_password:
+                      type: string
+                    status:
+                      enum:
+                      - ENABLED
+                      - DISABLED
+                      type: string
+                    status_codes:
+                      type: string
+                    timeout:
+                      type: string
+                    trigger_prototypes:
+                      items:
+                        properties:
+                          correlation_mode:
+                            enum:
+                            - DISABLED
+                            - TAG_VALUE
+                            type: string
+                          correlation_tag:
+                            type: string
+                          dependencies:
+                            items:
+                              properties:
+                                expression:
+                                  type: string
+                                name:
+                                  type: string
+                                recovery_expression:
+                                  type: string
+                              required:
+                              - expression
+                              - name
+                              type: object
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          description:
+                            type: string
+                          discover:
+                            enum:
+                            - DISCOVER
+                            - NO_DISCOVER
+                            type: string
+                          event_name:
+                            type: string
+                          expression:
+                            type: string
+                          manual_close:
+                            enum:
+                            - "NO"
+                            - "YES"
+                            type: string
+                          name:
+                            type: string
+                          opdata:
+                            type: string
+                          priority:
+                            enum:
+                            - NOT_CLASSIFIED
+                            - INFO
+                            - WARNING
+                            - AVERAGE
+                            - HIGH
+                            - DISASTER
+                            type: string
+                          recovery_expression:
+                            type: string
+                          recovery_mode:
+                            enum:
+                            - EXPRESSION
+                            - RECOVERY_EXPRESSION
+                            - NONE
+                            type: string
+                          status:
+                            enum:
+                            - ENABLED
+                            - DISABLED
+                            type: string
+                          tags:
+                            items:
+                              properties:
+                                tag:
+                                  type: string
+                                value:
+                                  type: string
+                              required:
+                              - tag
+                              type: object
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          type:
+                            enum:
+                            - SINGLE
+                            - MULTIPLE
+                            type: string
+                          url:
+                            type: string
+                          url_name:
+                            type: string
+                          uuid:
+                            type: string
+                        required:
+                        - expression
+                        - name
+                        type: object
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    type:
+                      enum:
+                      - ZABBIX_PASSIVE
+                      - TRAP
+                      - SIMPLE
+                      - INTERNAL
+                      - ZABBIX_ACTIVE
+                      - EXTERNAL
+                      - ODBC
+                      - IPMI
+                      - SSH
+                      - TELNET
+                      - JMX
+                      - DEPENDENT
+                      - HTTP_AGENT
+                      - SNMP_AGENT
+                      - SCRIPT
+                      - BROWSER
+                      - NESTED
+                      type: string
+                    url:
+                      type: string
+                    username:
+                      type: string
+                    uuid:
+                      type: string
+                    verify_host:
+                      enum:
+                      - "NO"
+                      - "YES"
+                      type: string
+                    verify_peer:
+                      enum:
+                      - "NO"
+                      - "YES"
+                      type: string
+                  required:
+                  - key
+                  - name
+                  type: object
+                maxItems: 500
+                type: array
+                x-kubernetes-list-type: atomic
+              fullDriftCheckPeriod:
+                type: string
+                x-kubernetes-validations:
+                - message: fullDriftCheckPeriod must not be negative
+                  rule: duration(self) >= duration('0s')
+              graphs:
+                items:
+                  properties:
+                    graph_items:
+                      items:
+                        properties:
+                          calc_fnc:
+                            enum:
+                            - MIN
+                            - AVG
+                            - MAX
+                            - ALL
+                            - LAST
+                            type: string
+                          color:
+                            type: string
+                          drawtype:
+                            enum:
+                            - SINGLE_LINE
+                            - FILLED_REGION
+                            - BOLD_LINE
+                            - DOTTED_LINE
+                            - DASHED_LINE
+                            - GRADIENT_LINE
+                            type: string
+                          item:
+                            properties:
+                              host:
+                                type: string
+                              key:
+                                type: string
+                            required:
+                            - host
+                            - key
+                            type: object
+                          sortorder:
+                            type: string
+                          type:
+                            enum:
+                            - SIMPLE
+                            - GRAPH_SUM
+                            type: string
+                          yaxisside:
+                            enum:
+                            - LEFT
+                            - RIGHT
+                            type: string
+                        required:
+                        - item
+                        type: object
+                      minItems: 1
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    height:
+                      type: string
+                    name:
+                      type: string
+                    percent_left:
+                      type: string
+                    percent_right:
+                      type: string
+                    show_3d:
+                      enum:
+                      - "NO"
+                      - "YES"
+                      type: string
+                    show_legend:
+                      enum:
+                      - "NO"
+                      - "YES"
+                      type: string
+                    show_triggers:
+                      enum:
+                      - "NO"
+                      - "YES"
+                      type: string
+                    show_work_period:
+                      enum:
+                      - "NO"
+                      - "YES"
+                      type: string
+                    type:
+                      enum:
+                      - NORMAL
+                      - STACKED
+                      - PIE
+                      - EXPLODED
+                      type: string
+                    uuid:
+                      type: string
+                    width:
+                      type: string
+                    yaxismax:
+                      type: string
+                    yaxismin:
+                      type: string
+                    ymax_item_1:
+                      properties:
+                        host:
+                          type: string
+                        key:
+                          type: string
+                      required:
+                      - host
+                      - key
+                      type: object
+                    ymax_type_1:
+                      enum:
+                      - CALCULATED
+                      - FIXED
+                      - ITEM
+                      type: string
+                    ymin_item_1:
+                      properties:
+                        host:
+                          type: string
+                        key:
+                          type: string
+                      required:
+                      - host
+                      - key
+                      type: object
+                    ymin_type_1:
+                      enum:
+                      - CALCULATED
+                      - FIXED
+                      - ITEM
+                      type: string
+                  required:
+                  - graph_items
+                  - name
+                  type: object
+                type: array
+                x-kubernetes-list-type: atomic
+              host:
+                maxLength: 128
+                minLength: 1
+                type: string
+              hostGroupRefs:
+                items:
+                  properties:
+                    name:
+                      minLength: 1
+                      type: string
+                  required:
+                  - name
+                  type: object
+                minItems: 1
+                type: array
+                x-kubernetes-list-type: atomic
+              httptests:
+                items:
+                  properties:
+                    agent:
+                      type: string
+                    attempts:
+                      type: string
+                    authentication:
+                      enum:
+                      - NONE
+                      - BASIC
+                      - NTLM
+                      - KERBEROS
+                      - DIGEST
+                      type: string
+                    delay:
+                      type: string
+                    headers:
+                      items:
+                        properties:
+                          name:
+                            type: string
+                          value:
+                            type: string
+                        required:
+                        - name
+                        - value
+                        type: object
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    http_password:
+                      type: string
+                    http_proxy:
+                      type: string
+                    http_user:
+                      type: string
+                    name:
+                      type: string
+                    ssl_cert_file:
+                      type: string
+                    ssl_key_file:
+                      type: string
+                    ssl_key_password:
+                      type: string
+                    status:
+                      enum:
+                      - ENABLED
+                      - DISABLED
+                      type: string
+                    steps:
+                      items:
+                        properties:
+                          follow_redirects:
+                            enum:
+                            - "NO"
+                            - "YES"
+                            type: string
+                          headers:
+                            items:
+                              properties:
+                                name:
+                                  type: string
+                                value:
+                                  type: string
+                              required:
+                              - name
+                              - value
+                              type: object
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          name:
+                            type: string
+                          posts:
+                            x-kubernetes-preserve-unknown-fields: true
+                          query_fields:
+                            items:
+                              properties:
+                                name:
+                                  type: string
+                                value:
+                                  type: string
+                              required:
+                              - name
+                              type: object
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          required:
+                            type: string
+                          retrieve_mode:
+                            enum:
+                            - BODY
+                            - HEADERS
+                            - BOTH
+                            type: string
+                          status_codes:
+                            type: string
+                          timeout:
+                            type: string
+                          url:
+                            type: string
+                          variables:
+                            items:
+                              properties:
+                                name:
+                                  type: string
+                                value:
+                                  type: string
+                              required:
+                              - name
+                              - value
+                              type: object
+                            type: array
+                            x-kubernetes-list-type: atomic
+                        required:
+                        - name
+                        - url
+                        type: object
+                      minItems: 1
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    tags:
+                      items:
+                        properties:
+                          tag:
+                            type: string
+                          value:
+                            type: string
+                        required:
+                        - tag
+                        type: object
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    uuid:
+                      type: string
+                    variables:
+                      items:
+                        properties:
+                          name:
+                            type: string
+                          value:
+                            type: string
+                        required:
+                        - name
+                        - value
+                        type: object
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    verify_host:
+                      enum:
+                      - "NO"
+                      - "YES"
+                      type: string
+                    verify_peer:
+                      enum:
+                      - "NO"
+                      - "YES"
+                      type: string
+                  required:
+                  - name
+                  - steps
+                  type: object
+                type: array
+                x-kubernetes-list-type: atomic
+              interfaces:
+                items:
+                  properties:
+                    default:
+                      enum:
+                      - "NO"
+                      - "YES"
+                      type: string
+                    details:
+                      properties:
+                        authpassphrase:
+                          type: string
+                        authprotocol:
+                          enum:
+                          - MD5
+                          - SHA1
+                          - SHA224
+                          - SHA256
+                          - SHA384
+                          - SHA512
+                          type: string
+                        bulk:
+                          enum:
+                          - "NO"
+                          - "YES"
+                          type: string
+                        community:
+                          type: string
+                        contextname:
+                          type: string
+                        max_repetitions:
+                          type: string
+                        privpassphrase:
+                          type: string
+                        privprotocol:
+                          enum:
+                          - DES
+                          - AES128
+                          - AES192
+                          - AES256
+                          - AES192C
+                          - AES256C
+                          type: string
+                        securitylevel:
+                          enum:
+                          - NOAUTHNOPRIV
+                          - AUTHNOPRIV
+                          - AUTHPRIV
+                          type: string
+                        securityname:
+                          type: string
+                        version:
+                          enum:
+                          - SNMPV1
+                          - SNMPV2
+                          - SNMPV3
+                          type: string
+                      type: object
+                    dns:
+                      type: string
+                    interface_ref:
+                      minLength: 1
+                      type: string
+                    ip:
+                      type: string
+                    port:
+                      type: string
+                    type:
+                      enum:
+                      - ZABBIX
+                      - SNMP
+                      - IPMI
+                      - JMX
+                      type: string
+                    useip:
+                      enum:
+                      - "NO"
+                      - "YES"
+                      type: string
+                  required:
+                  - interface_ref
+                  type: object
+                type: array
+                x-kubernetes-list-type: atomic
+              inventory:
+                properties:
+                  alias:
+                    type: string
+                  asset_tag:
+                    type: string
+                  chassis:
+                    type: string
+                  contact:
+                    type: string
+                  contract_number:
+                    type: string
+                  date_hw_decomm:
+                    type: string
+                  date_hw_expiry:
+                    type: string
+                  date_hw_install:
+                    type: string
+                  date_hw_purchase:
+                    type: string
+                  deployment_status:
+                    type: string
+                  hardware:
+                    type: string
+                  hardware_full:
+                    type: string
+                  host_netmask:
+                    type: string
+                  host_networks:
+                    type: string
+                  host_router:
+                    type: string
+                  hw_arch:
+                    type: string
+                  installer_name:
+                    type: string
+                  location:
+                    type: string
+                  location_lat:
+                    type: string
+                  location_lon:
+                    type: string
+                  macaddress_a:
+                    type: string
+                  macaddress_b:
+                    type: string
+                  model:
+                    type: string
+                  name:
+                    type: string
+                  notes:
+                    type: string
+                  oob_ip:
+                    type: string
+                  oob_netmask:
+                    type: string
+                  oob_router:
+                    type: string
+                  os:
+                    type: string
+                  os_full:
+                    type: string
+                  os_short:
+                    type: string
+                  poc_1_cell:
+                    type: string
+                  poc_1_email:
+                    type: string
+                  poc_1_name:
+                    type: string
+                  poc_1_notes:
+                    type: string
+                  poc_1_phone_a:
+                    type: string
+                  poc_1_phone_b:
+                    type: string
+                  poc_1_screen:
+                    type: string
+                  poc_2_cell:
+                    type: string
+                  poc_2_email:
+                    type: string
+                  poc_2_name:
+                    type: string
+                  poc_2_notes:
+                    type: string
+                  poc_2_phone_a:
+                    type: string
+                  poc_2_phone_b:
+                    type: string
+                  poc_2_screen:
+                    type: string
+                  serialno_a:
+                    type: string
+                  serialno_b:
+                    type: string
+                  site_address_a:
+                    type: string
+                  site_address_b:
+                    type: string
+                  site_address_c:
+                    type: string
+                  site_city:
+                    type: string
+                  site_country:
+                    type: string
+                  site_notes:
+                    type: string
+                  site_rack:
+                    type: string
+                  site_state:
+                    type: string
+                  site_zip:
+                    type: string
+                  software:
+                    type: string
+                  software_app_a:
+                    type: string
+                  software_app_b:
+                    type: string
+                  software_app_c:
+                    type: string
+                  software_app_d:
+                    type: string
+                  software_app_e:
+                    type: string
+                  software_full:
+                    type: string
+                  tag:
+                    type: string
+                  type:
+                    type: string
+                  type_full:
+                    type: string
+                  url_a:
+                    type: string
+                  url_b:
+                    type: string
+                  url_c:
+                    type: string
+                  vendor:
+                    type: string
+                type: object
+              inventory_mode:
+                enum:
+                - DISABLED
+                - MANUAL
+                - AUTOMATIC
+                type: string
+              ipmi_authtype:
+                enum:
+                - DEFAULT
+                - NONE
+                - MD2
+                - MD5
+                - STRAIGHT
+                - OEM
+                - RMCP_PLUS
+                type: string
+              ipmi_password:
+                maxLength: 20
+                type: string
+              ipmi_privilege:
+                enum:
+                - CALLBACK
+                - USER
+                - OPERATOR
+                - ADMIN
+                - OEM
+                type: string
+              ipmi_username:
+                maxLength: 16
+                type: string
+              ipmiPasswordFrom:
+                properties:
+                  secretKeyRef:
+                    properties:
+                      key:
+                        minLength: 1
+                        type: string
+                      name:
+                        minLength: 1
+                        type: string
+                    required:
+                    - key
+                    - name
+                    type: object
+                required:
+                - secretKeyRef
+                type: object
+              items:
+                items:
+                  properties:
+                    allow_traps:
+                      enum:
+                      - "NO"
+                      - "YES"
+                      type: string
+                    allowed_hosts:
+                      type: string
+                    authtype:
+                      enum:
+                      - NONE
+                      - BASIC
+                      - NTLM
+                      - KERBEROS
+                      - DIGEST
+                      - PASSWORD
+                      - PUBLIC_KEY
+                      type: string
+                    delay:
+                      type: string
+                    description:
+                      type: string
+                    follow_redirects:
+                      enum:
+                      - "NO"
+                      - "YES"
+                      type: string
+                    headers:
+                      items:
+                        properties:
+                          name:
+                            type: string
+                          value:
+                            type: string
+                        required:
+                        - name
+                        - value
+                        type: object
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    history:
+                      type: string
+                    http_proxy:
+                      type: string
+                    interface_ref:
+                      type: string
+                    inventory_link:
+                      enum:
+                      - NONE
+                      - ALIAS
+                      - ASSET_TAG
+                      - CHASSIS
+                      - CONTACT
+                      - CONTRACT_NUMBER
+                      - DATE_HW_DECOMM
+                      - DATE_HW_EXPIRY
+                      - DATE_HW_INSTALL
+                      - DATE_HW_PURCHASE
+                      - DEPLOYMENT_STATUS
+                      - HARDWARE
+                      - HARDWARE_FULL
+                      - HOST_NETMASK
+                      - HOST_NETWORKS
+                      - HOST_ROUTER
+                      - HW_ARCH
+                      - INSTALLER_NAME
+                      - LOCATION
+                      - LOCATION_LAT
+                      - LOCATION_LON
+                      - MACADDRESS_A
+                      - MACADDRESS_B
+                      - MODEL
+                      - NAME
+                      - NOTES
+                      - OOB_IP
+                      - OOB_NETMASK
+                      - OOB_ROUTER
+                      - OS
+                      - OS_FULL
+                      - OS_SHORT
+                      - POC_1_CELL
+                      - POC_1_EMAIL
+                      - POC_1_NAME
+                      - POC_1_NOTES
+                      - POC_1_PHONE_A
+                      - POC_1_PHONE_B
+                      - POC_1_SCREEN
+                      - POC_2_CELL
+                      - POC_2_EMAIL
+                      - POC_2_NAME
+                      - POC_2_NOTES
+                      - POC_2_PHONE_A
+                      - POC_2_PHONE_B
+                      - POC_2_SCREEN
+                      - SERIALNO_A
+                      - SERIALNO_B
+                      - SITE_ADDRESS_A
+                      - SITE_ADDRESS_B
+                      - SITE_ADDRESS_C
+                      - SITE_CITY
+                      - SITE_COUNTRY
+                      - SITE_NOTES
+                      - SITE_RACK
+                      - SITE_STATE
+                      - SITE_ZIP
+                      - SOFTWARE
+                      - SOFTWARE_APP_A
+                      - SOFTWARE_APP_B
+                      - SOFTWARE_APP_C
+                      - SOFTWARE_APP_D
+                      - SOFTWARE_APP_E
+                      - SOFTWARE_FULL
+                      - TAG
+                      - TYPE
+                      - TYPE_FULL
+                      - URL_A
+                      - URL_B
+                      - URL_C
+                      - VENDOR
+                      type: string
+                    ipmi_sensor:
+                      type: string
+                    jmx_endpoint:
+                      type: string
+                    key:
+                      type: string
+                    logtimefmt:
+                      type: string
+                    master_item:
+                      properties:
+                        key:
+                          type: string
+                      required:
+                      - key
+                      type: object
+                    name:
+                      type: string
+                    output_format:
+                      enum:
+                      - RAW
+                      - JSON
+                      type: string
+                    parameters:
+                      items:
+                        properties:
+                          name:
+                            type: string
+                          value:
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    params:
+                      type: string
+                    password:
+                      type: string
+                    post_type:
+                      enum:
+                      - RAW
+                      - JSON
+                      - XML
+                      type: string
+                    posts:
+                      type: string
+                    preprocessing:
+                      items:
+                        properties:
+                          error_handler:
+                            enum:
+                            - ORIGINAL_ERROR
+                            - DISCARD_VALUE
+                            - CUSTOM_VALUE
+                            - CUSTOM_ERROR
+                            type: string
+                          error_handler_params:
+                            type: string
+                          parameters:
+                            items:
+                              type: string
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          type:
+                            enum:
+                            - MULTIPLIER
+                            - RTRIM
+                            - LTRIM
+                            - TRIM
+                            - REGEX
+                            - BOOL_TO_DECIMAL
+                            - OCTAL_TO_DECIMAL
+                            - HEX_TO_DECIMAL
+                            - SIMPLE_CHANGE
+                            - CHANGE_PER_SECOND
+                            - XMLPATH
+                            - JSONPATH
+                            - IN_RANGE
+                            - MATCHES_REGEX
+                            - NOT_MATCHES_REGEX
+                            - CHECK_JSON_ERROR
+                            - CHECK_XML_ERROR
+                            - CHECK_REGEX_ERROR
+                            - CHECK_NOT_SUPPORTED
+                            - DISCARD_UNCHANGED
+                            - DISCARD_UNCHANGED_HEARTBEAT
+                            - JAVASCRIPT
+                            - PROMETHEUS_PATTERN
+                            - PROMETHEUS_TO_JSON
+                            - CSV_TO_JSON
+                            - STR_REPLACE
+                            - XML_TO_JSON
+                            - SNMP_WALK_VALUE
+                            - SNMP_WALK_TO_JSON
+                            - SNMP_GET_VALUE
+                            type: string
+                        required:
+                        - type
+                        type: object
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    privatekey:
+                      type: string
+                    publickey:
+                      type: string
+                    query_fields:
+                      items:
+                        properties:
+                          name:
+                            type: string
+                          value:
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    request_method:
+                      enum:
+                      - GET
+                      - POST
+                      - PUT
+                      - HEAD
+                      type: string
+                    retrieve_mode:
+                      enum:
+                      - BODY
+                      - HEADERS
+                      - BOTH
+                      type: string
+                    snmp_oid:
+                      type: string
+                    ssl_cert_file:
+                      type: string
+                    ssl_key_file:
+                      type: string
+                    ssl_key_password:
+                      type: string
+                    status:
+                      enum:
+                      - ENABLED
+                      - DISABLED
+                      type: string
+                    status_codes:
+                      type: string
+                    tags:
+                      items:
+                        properties:
+                          tag:
+                            type: string
+                          value:
+                            type: string
+                        required:
+                        - tag
+                        type: object
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    timeout:
+                      type: string
+                    trends:
+                      type: string
+                    triggers:
+                      items:
+                        properties:
+                          correlation_mode:
+                            enum:
+                            - DISABLED
+                            - TAG_VALUE
+                            type: string
+                          correlation_tag:
+                            type: string
+                          dependencies:
+                            items:
+                              properties:
+                                expression:
+                                  type: string
+                                name:
+                                  type: string
+                                recovery_expression:
+                                  type: string
+                              required:
+                              - expression
+                              - name
+                              type: object
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          description:
+                            type: string
+                          event_name:
+                            type: string
+                          expression:
+                            type: string
+                          manual_close:
+                            enum:
+                            - "NO"
+                            - "YES"
+                            type: string
+                          name:
+                            type: string
+                          opdata:
+                            type: string
+                          priority:
+                            enum:
+                            - NOT_CLASSIFIED
+                            - INFO
+                            - WARNING
+                            - AVERAGE
+                            - HIGH
+                            - DISASTER
+                            type: string
+                          recovery_expression:
+                            type: string
+                          recovery_mode:
+                            enum:
+                            - EXPRESSION
+                            - RECOVERY_EXPRESSION
+                            - NONE
+                            type: string
+                          status:
+                            enum:
+                            - ENABLED
+                            - DISABLED
+                            type: string
+                          tags:
+                            items:
+                              properties:
+                                tag:
+                                  type: string
+                                value:
+                                  type: string
+                              required:
+                              - tag
+                              type: object
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          type:
+                            enum:
+                            - SINGLE
+                            - MULTIPLE
+                            type: string
+                          url:
+                            type: string
+                          url_name:
+                            type: string
+                          uuid:
+                            type: string
+                        required:
+                        - expression
+                        - name
+                        type: object
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    type:
+                      enum:
+                      - ZABBIX_PASSIVE
+                      - TRAP
+                      - SIMPLE
+                      - INTERNAL
+                      - ZABBIX_ACTIVE
+                      - EXTERNAL
+                      - ODBC
+                      - IPMI
+                      - SSH
+                      - TELNET
+                      - CALCULATED
+                      - JMX
+                      - SNMP_TRAP
+                      - DEPENDENT
+                      - HTTP_AGENT
+                      - SNMP_AGENT
+                      - SCRIPT
+                      - BROWSER
+                      type: string
+                    units:
+                      type: string
+                    url:
+                      type: string
+                    username:
+                      type: string
+                    uuid:
+                      type: string
+                    value_type:
+                      enum:
+                      - FLOAT
+                      - CHAR
+                      - LOG
+                      - UNSIGNED
+                      - TEXT
+                      - BINARY
+                      type: string
+                    valuemap:
+                      properties:
+                        name:
+                          type: string
+                      required:
+                      - name
+                      type: object
+                    verify_host:
+                      enum:
+                      - "NO"
+                      - "YES"
+                      type: string
+                    verify_peer:
+                      enum:
+                      - "NO"
+                      - "YES"
+                      type: string
+                  required:
+                  - key
+                  - name
+                  type: object
+                type: array
+                x-kubernetes-list-type: atomic
+              macros:
+                items:
+                  properties:
+                    description:
+                      type: string
+                    macro:
+                      maxLength: 255
+                      minLength: 4
+                      pattern: ^\{\$[A-Z0-9_.]+(:.*)?\}$
+                      type: string
+                    type:
+                      default: TEXT
+                      enum:
+                      - TEXT
+                      - SECRET_TEXT
+                      - VAULT
+                      type: string
+                    value:
+                      maxLength: 2048
+                      type: string
+                    valueFrom:
+                      properties:
+                        secretKeyRef:
+                          properties:
+                            key:
+                              minLength: 1
+                              type: string
+                            name:
+                              minLength: 1
+                              type: string
+                          required:
+                          - key
+                          - name
+                          type: object
+                      required:
+                      - secretKeyRef
+                      type: object
+                  required:
+                  - macro
+                  type: object
+                  x-kubernetes-validations:
+                  - message: value and valueFrom are mutually exclusive
+                    rule: '!has(self.value) || !has(self.valueFrom)'
+                  - message: secret macros must read their value from a Secret using
+                      valueFrom
+                    rule: '!has(self.type) || self.type != ''SECRET_TEXT'' || has(self.valueFrom)'
+                  - message: vault macros require a value
+                    rule: '!has(self.type) || self.type != ''VAULT'' || has(self.valueFrom)
+                      || (has(self.value) && size(self.value) != 0)'
+                maxItems: 1000
+                type: array
+                x-kubernetes-list-type: atomic
+              monitored_by:
+                enum:
+                - SERVER
+                - PROXY
+                - PROXY_GROUP
+                type: string
+              name:
+                maxLength: 128
+                type: string
+              proxyGroupRef:
+                properties:
+                  name:
+                    minLength: 1
+                    type: string
+                required:
+                - name
+                type: object
+              proxyRef:
+                properties:
+                  name:
+                    minLength: 1
+                    type: string
+                required:
+                - name
+                type: object
+              resyncPeriod:
+                type: string
+                x-kubernetes-validations:
+                - message: resyncPeriod must not be negative
+                  rule: duration(self) >= duration('0s')
+              status:
+                enum:
+                - ENABLED
+                - DISABLED
+                type: string
+              tags:
+                items:
+                  properties:
+                    tag:
+                      type: string
+                    value:
+                      type: string
+                  required:
+                  - tag
+                  type: object
+                type: array
+                x-kubernetes-list-type: atomic
+              templateRefs:
+                items:
+                  properties:
+                    name:
+                      minLength: 1
+                      type: string
+                  required:
+                  - name
+                  type: object
+                type: array
+                x-kubernetes-list-type: atomic
+              tlsAccept:
+                default:
+                - NoEncryption
+                items:
+                  enum:
+                  - NoEncryption
+                  - PSK
+                  - Certificate
+                  type: string
+                maxItems: 3
+                minItems: 1
+                type: array
+                x-kubernetes-list-type: set
+              tlsConnect:
+                default: NoEncryption
+                enum:
+                - NoEncryption
+                - PSK
+                - Certificate
+                type: string
+              tlsIssuer:
+                maxLength: 1024
+                type: string
+              tlsPSK:
+                properties:
+                  secretKeyRef:
+                    properties:
+                      key:
+                        minLength: 1
+                        type: string
+                      name:
+                        minLength: 1
+                        type: string
+                    required:
+                    - key
+                    - name
+                    type: object
+                required:
+                - secretKeyRef
+                type: object
+              tlsPSKIdentity:
+                properties:
+                  secretKeyRef:
+                    properties:
+                      key:
+                        minLength: 1
+                        type: string
+                      name:
+                        minLength: 1
+                        type: string
+                    required:
+                    - key
+                    - name
+                    type: object
+                required:
+                - secretKeyRef
+                type: object
+              tlsSubject:
+                maxLength: 1024
+                type: string
+              triggers:
+                items:
+                  properties:
+                    correlation_mode:
+                      enum:
+                      - DISABLED
+                      - TAG_VALUE
+                      type: string
+                    correlation_tag:
+                      type: string
+                    dependencies:
+                      items:
+                        properties:
+                          expression:
+                            type: string
+                          name:
+                            type: string
+                          recovery_expression:
+                            type: string
+                        required:
+                        - expression
+                        - name
+                        type: object
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    description:
+                      type: string
+                    event_name:
+                      type: string
+                    expression:
+                      type: string
+                    manual_close:
+                      enum:
+                      - "NO"
+                      - "YES"
+                      type: string
+                    name:
+                      type: string
+                    opdata:
+                      type: string
+                    priority:
+                      enum:
+                      - NOT_CLASSIFIED
+                      - INFO
+                      - WARNING
+                      - AVERAGE
+                      - HIGH
+                      - DISASTER
+                      type: string
+                    recovery_expression:
+                      type: string
+                    recovery_mode:
+                      enum:
+                      - EXPRESSION
+                      - RECOVERY_EXPRESSION
+                      - NONE
+                      type: string
+                    status:
+                      enum:
+                      - ENABLED
+                      - DISABLED
+                      type: string
+                    tags:
+                      items:
+                        properties:
+                          tag:
+                            type: string
+                          value:
+                            type: string
+                        required:
+                        - tag
+                        type: object
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    type:
+                      enum:
+                      - SINGLE
+                      - MULTIPLE
+                      type: string
+                    url:
+                      type: string
+                    url_name:
+                      type: string
+                    uuid:
+                      type: string
+                  required:
+                  - expression
+                  - name
+                  type: object
+                type: array
+                x-kubernetes-list-type: atomic
+              valuemaps:
+                items:
+                  properties:
+                    mappings:
+                      items:
+                        properties:
+                          newvalue:
+                            type: string
+                          type:
+                            enum:
+                            - EQUAL
+                            - GREATER_OR_EQUAL
+                            - LESS_OR_EQUAL
+                            - IN_RANGE
+                            - REGEXP
+                            - DEFAULT
+                            type: string
+                          value:
+                            type: string
+                        required:
+                        - newvalue
+                        type: object
+                      minItems: 1
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    name:
+                      type: string
+                    uuid:
+                      type: string
+                  required:
+                  - mappings
+                  - name
+                  type: object
+                type: array
+                x-kubernetes-list-type: atomic
+              zabbixInstanceSelector:
+                properties:
+                  matchExpressions:
+                    items:
+                      properties:
+                        key:
+                          type: string
+                        operator:
+                          type: string
+                        values:
+                          items:
+                            type: string
+                          type: array
+                          x-kubernetes-list-type: atomic
+                      required:
+                      - key
+                      - operator
+                      type: object
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  matchLabels:
+                    additionalProperties:
+                      type: string
+                    type: object
+                type: object
+                x-kubernetes-map-type: atomic
+            required:
+            - host
+            - hostGroupRefs
+            - zabbixInstanceSelector
+            type: object
+            x-kubernetes-validations:
+            - message: proxyRef is required when monitored_by is PROXY and cannot
+                be set otherwise
+              rule: (has(self.monitored_by) && self.monitored_by == 'PROXY') == has(self.proxyRef)
+            - message: proxyGroupRef is required when monitored_by is PROXY_GROUP
+                and cannot be set otherwise
+              rule: (has(self.monitored_by) && self.monitored_by == 'PROXY_GROUP')
+                == has(self.proxyGroupRef)
+            - message: ipmi_password and ipmiPasswordFrom are mutually exclusive
+              rule: '!has(self.ipmi_password) || size(self.ipmi_password) == 0 ||
+                !has(self.ipmiPasswordFrom)'
+            - message: tlsPSKIdentity and tlsPSK are required when PSK encryption
+                is used and cannot be set otherwise
+              rule: '(has(self.tlsConnect) && self.tlsConnect == ''PSK'') || (has(self.tlsAccept)
+                && ''PSK'' in self.tlsAccept) ? (has(self.tlsPSKIdentity) && has(self.tlsPSK))
+                : (!has(self.tlsPSKIdentity) && !has(self.tlsPSK))'
+            - message: tlsIssuer and tlsSubject can only be set when certificate encryption
+                is used
+              rule: (has(self.tlsConnect) && self.tlsConnect == 'Certificate') ||
+                (has(self.tlsAccept) && 'Certificate' in self.tlsAccept) || ((!has(self.tlsIssuer)
+                || size(self.tlsIssuer) == 0) && (!has(self.tlsSubject) || size(self.tlsSubject)
+                == 0))
+          status:
+            properties:
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      format: date-time
+                      type: string
+                    message:
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              observedGeneration:
+                format: int64
+                type: integer
+              targets:
+                items:
+                  properties:
+                    documentChecksum:
+                      type: string
+                    exportChecksum:
+                      type: string
+                    hostID:
+                      type: string
+                    instanceUID:
+                      type: string
+                    lastDriftCheck:
+                      format: date-time
+                      type: string
+                    lastReconcileRequest:
+                      type: string
+                    lastTransitionTime:
+                      format: date-time
+                      type: string
+                    message:
+                      type: string
+                    name:
+                      type: string
+                    namespace:
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      type: integer
+                    ready:
+                      type: boolean
+                    reason:
+                      type: string
+                    tlsPSKChecksum:
+                      type: string
+                  required:
+                  - name
+                  - namespace
+                  - ready
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - namespace
+                - name
+                x-kubernetes-list-type: map
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

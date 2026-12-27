@@ -1,0 +1,16 @@
+apiVersion: zabbix.swisscom.com/v1
+kind: ZabbixProxy
+metadata:
+  labels:
+    app.kubernetes.io/name: zabbix-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: dev-proxy-b
+spec:
+  zabbixInstanceSelector:
+    matchLabels:
+      zabbix-instance: zabbix-b
+  name: dev-proxy-b
+  description: Passive proxy
+  operatingMode: Passive
+  address: 127.0.0.1
+  port: "10051"

@@ -43,10 +43,13 @@ var _ = Describe("ZabbixTemplateGroup Controller", func() {
 		if apierrors.IsNotFound(err) {
 			resource = &zabbixv1.ZabbixTemplateGroup{
 				ObjectMeta: metav1.ObjectMeta{Name: resourceName},
-				Spec: zabbixv1.ZabbixTemplateGroupSpec{
+				Spec: zabbixv1.ZabbixGroupSpec{
 					Name: "Linux templates",
-					ZabbixInstanceSelector: metav1.LabelSelector{
-						MatchLabels: map[string]string{"test": "no-matching-instance"},
+					UUID: "00000000000000000000000000000002",
+					ZabbixSyncSpec: zabbixv1.ZabbixSyncSpec{
+						ZabbixInstanceSelector: metav1.LabelSelector{
+							MatchLabels: map[string]string{"test": "no-matching-instance"},
+						},
 					},
 				},
 			}
@@ -74,7 +77,7 @@ var _ = Describe("ZabbixTemplateGroup Controller", func() {
 
 		result, err := controllerReconciler.Reconcile(ctx, reconcile.Request{NamespacedName: key})
 		Expect(err).NotTo(HaveOccurred())
-		Expect(result.Requeue).To(BeTrue())
+		Expect(result.IsZero()).To(BeTrue())
 
 		_, err = controllerReconciler.Reconcile(ctx, reconcile.Request{NamespacedName: key})
 		Expect(err).NotTo(HaveOccurred())

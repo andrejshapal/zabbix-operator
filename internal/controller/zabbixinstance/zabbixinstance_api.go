@@ -88,8 +88,8 @@ func (r *ZabbixInstanceReconciler) initializeOperatorUser(
 	instance *zabbixv1.ZabbixInstance,
 	secret *corev1.Secret,
 ) (resultErr error) {
-	apiURL := fmt.Sprintf("http://%s-web.%s.svc.cluster.local/api_jsonrpc.php", instance.Name, instance.Namespace)
-	api, err := gozabbix.New(apiURL)
+	apiURL := zabbixapi.URL(instance)
+	api, err := zabbixapi.NewClient(apiURL)
 	if err != nil {
 		return fmt.Errorf("create Zabbix API client: %w", err)
 	}
@@ -97,20 +97,21 @@ func (r *ZabbixInstanceReconciler) initializeOperatorUser(
 		return err
 	}
 	username := string(secret.Data[zabbixapi.OperatorUsernameKey])
-	if username == "" || username != zabbixOperatorUsername {
-		return fmt.Errorf("Zabbix API credentials Secret %s has an unexpected operator username", client.ObjectKeyFromObject(secret))
+	if username != zabbixOperatorUsername {
+		return fmt.Errorf("zabbix API credentials Secret %s has an unexpected operator username", client.ObjectKeyFromObject(secret))
 	}
 
 	if string(secret.Data[zabbixapi.OperatorConfiguredKey]) == "true" {
 		token := string(secret.Data[zabbixapi.OperatorAPITokenKey])
 		if token == "" {
-			return fmt.Errorf("Zabbix API credentials Secret %s is marked configured but has no API token", client.ObjectKeyFromObject(secret))
+			return fmt.Errorf("zabbix API credentials Secret %s is marked configured but has no API token", client.ObjectKeyFromObject(secret))
 		}
 		return verifyOperatorAPIToken(ctx, apiURL, token, string(secret.Data[zabbixapi.OperatorUserIDKey]))
 	}
 
-	if err := r.authenticateAdminForBootstrap(ctx, api, instance); err != nil {
-		return err
+	// TODO: the bootstrap relies on the image default Admin password, which stays unchanged afterwards.
+	if _, err := api.User().Login(ctx, zabbixAdminDefaultUser, zabbixAdminDefaultPass); err != nil {
+		return fmt.Errorf("authenticate to Zabbix API with the initial Admin credentials to bootstrap the operator user: %w", err)
 	}
 	defer func() {
 		if err := api.User().Logout(ctx); err != nil {
@@ -118,57 +119,12 @@ func (r *ZabbixInstanceReconciler) initializeOperatorUser(
 		}
 	}()
 
-	adminUsers, err := api.User().Get(ctx, gozabbix.UserGetParams{
-		GetParams:     gozabbix.GetParams{Output: []string{"userid", "roleid"}, Filter: map[string]any{"username": []string{zabbixAdminDefaultUser}}},
-		SelectUsrGrps: []string{"usrgrpid"},
-	})
+	userID, err := ensureOperatorUser(ctx, api, username)
 	if err != nil {
-		return fmt.Errorf("get Zabbix Admin role and groups: %w", err)
+		return err
 	}
-	if len(adminUsers) != 1 || adminUsers[0].UserID == "" || adminUsers[0].RoleID == "" || len(adminUsers[0].UserGroups) == 0 {
-		return fmt.Errorf("expected Zabbix Admin user with a role and at least one group, found %d valid users", len(adminUsers))
-	}
-
-	operatorUsers, err := api.User().Get(ctx, gozabbix.UserGetParams{
-		GetParams:     gozabbix.GetParams{Output: []string{"userid", "roleid"}, Filter: map[string]any{"username": []string{username}}},
-		SelectUsrGrps: []string{"usrgrpid"},
-	})
-	if err != nil {
-		return fmt.Errorf("find Zabbix operator user: %w", err)
-	}
-	if len(operatorUsers) > 1 {
-		return fmt.Errorf("expected at most one Zabbix operator user, found %d", len(operatorUsers))
-	}
-	if len(operatorUsers) == 0 {
-		passwordBytes := make([]byte, 32)
-		if _, err := rand.Read(passwordBytes); err != nil {
-			return fmt.Errorf("generate Zabbix operator user password: %w", err)
-		}
-		userIDs, err := api.User().Create(ctx, gozabbix.User{
-			Username:   username,
-			Passwd:     base64.RawURLEncoding.EncodeToString(passwordBytes),
-			RoleID:     adminUsers[0].RoleID,
-			UserGroups: adminUsers[0].UserGroups,
-		})
-		if err != nil {
-			return fmt.Errorf("create Zabbix operator user: %w", err)
-		}
-		if len(userIDs) != 1 || userIDs[0] == "" {
-			return fmt.Errorf("create Zabbix operator user returned %d IDs, expected one", len(userIDs))
-		}
-		operatorUsers = []gozabbix.User{{UserID: userIDs[0]}}
-	} else if operatorUsers[0].RoleID != adminUsers[0].RoleID || !sameUserGroups(operatorUsers[0].UserGroups, adminUsers[0].UserGroups) {
-		if _, err := api.User().Update(ctx, gozabbix.User{
-			UserID: operatorUsers[0].UserID, RoleID: adminUsers[0].RoleID, UserGroups: adminUsers[0].UserGroups,
-		}); err != nil {
-			return fmt.Errorf("align Zabbix operator user permissions with Admin: %w", err)
-		}
-	}
-	if len(operatorUsers) != 1 || operatorUsers[0].UserID == "" {
-		return fmt.Errorf("Zabbix operator user has no user ID")
-	}
-	if string(secret.Data[zabbixapi.OperatorUserIDKey]) != operatorUsers[0].UserID {
-		secret.Data[zabbixapi.OperatorUserIDKey] = []byte(operatorUsers[0].UserID)
+	if string(secret.Data[zabbixapi.OperatorUserIDKey]) != userID {
+		secret.Data[zabbixapi.OperatorUserIDKey] = []byte(userID)
 		if err := r.Update(ctx, secret); err != nil {
 			return fmt.Errorf("store Zabbix operator user ID in Secret: %w", err)
 		}
@@ -176,38 +132,8 @@ func (r *ZabbixInstanceReconciler) initializeOperatorUser(
 
 	tokenID := string(secret.Data[zabbixapi.OperatorTokenIDKey])
 	if tokenID == "" {
-		var tokens []struct {
-			TokenID string `json:"tokenid"`
-			Name    string `json:"name"`
-		}
-		err := api.Call(ctx, "token.get", map[string]any{
-			"output":  []string{"tokenid", "name"},
-			"userids": []string{operatorUsers[0].UserID},
-		}, &tokens)
-		if err != nil {
-			return fmt.Errorf("find existing Zabbix operator API token: %w", err)
-		}
-		for _, token := range tokens {
-			if token.Name == zabbixOperatorTokenName {
-				if tokenID != "" {
-					return fmt.Errorf("multiple Zabbix operator API tokens named %q exist", zabbixOperatorTokenName)
-				}
-				tokenID = token.TokenID
-			}
-		}
-		if tokenID == "" {
-			var result struct {
-				TokenIDs []string `json:"tokenids"`
-			}
-			if err := api.Call(ctx, "token.create", map[string]string{
-				"name": zabbixOperatorTokenName, "userid": operatorUsers[0].UserID,
-			}, &result); err != nil {
-				return fmt.Errorf("create Zabbix operator API token: %w", err)
-			}
-			if len(result.TokenIDs) != 1 || result.TokenIDs[0] == "" {
-				return fmt.Errorf("create Zabbix operator API token returned %d IDs, expected one", len(result.TokenIDs))
-			}
-			tokenID = result.TokenIDs[0]
+		if tokenID, err = ensureOperatorTokenID(ctx, api, userID); err != nil {
+			return err
 		}
 		secret.Data[zabbixapi.OperatorTokenIDKey] = []byte(tokenID)
 		if err := r.Update(ctx, secret); err != nil {
@@ -223,13 +149,13 @@ func (r *ZabbixInstanceReconciler) initializeOperatorUser(
 		return fmt.Errorf("generate Zabbix operator API token: %w", err)
 	}
 	if len(generated) != 1 || generated[0].TokenID != tokenID || generated[0].Token == "" {
-		return fmt.Errorf("generate Zabbix operator API token returned an unexpected result")
+		return errors.New("generate Zabbix operator API token returned an unexpected result")
 	}
 	secret.Data[zabbixapi.OperatorAPITokenKey] = []byte(generated[0].Token)
 	if err := r.Update(ctx, secret); err != nil {
 		return fmt.Errorf("store Zabbix operator API token in Secret: %w", err)
 	}
-	if err := verifyOperatorAPIToken(ctx, apiURL, generated[0].Token, operatorUsers[0].UserID); err != nil {
+	if err := verifyOperatorAPIToken(ctx, apiURL, generated[0].Token, userID); err != nil {
 		return err
 	}
 	secret.Data[zabbixapi.OperatorConfiguredKey] = []byte("true")
@@ -239,27 +165,125 @@ func (r *ZabbixInstanceReconciler) initializeOperatorUser(
 	return nil
 }
 
-func (r *ZabbixInstanceReconciler) authenticateAdminForBootstrap(
-	ctx context.Context,
-	api *gozabbix.Client,
-	instance *zabbixv1.ZabbixInstance,
-) error {
-	if _, err := api.User().Login(ctx, zabbixAdminDefaultUser, zabbixAdminDefaultPass); err != nil {
-		return fmt.Errorf("authenticate to Zabbix API with the initial Admin credentials to bootstrap the operator user: %w", err)
+// ensureOperatorUser makes sure the operator user exists with the same role and groups as Admin
+// and returns its user ID.
+// passwordPolicySuffix makes the generated operator password satisfy every Zabbix password
+// policy rule (mixed case, digits and special characters).
+const passwordPolicySuffix = "Aa1!"
+
+func ensureOperatorUser(ctx context.Context, api *gozabbix.Client, username string) (string, error) {
+	adminUsers, err := api.User().Get(ctx, gozabbix.UserGetParams{
+		GetParams: gozabbix.GetParams{
+			Output: []string{operatorUserIDField, "roleid"},
+			Filter: map[string]any{"username": []string{zabbixAdminDefaultUser}},
+		},
+		SelectUsrGrps: []string{"usrgrpid"},
+	})
+	if err != nil {
+		return "", fmt.Errorf("get Zabbix Admin role and groups: %w", err)
 	}
-	return nil
+	if len(adminUsers) != 1 || adminUsers[0].UserID == "" || adminUsers[0].RoleID == "" || len(adminUsers[0].UserGroups) == 0 {
+		return "", fmt.Errorf("expected Zabbix Admin user with a role and at least one group, found %d valid users", len(adminUsers))
+	}
+	admin := adminUsers[0]
+
+	operatorUsers, err := api.User().Get(ctx, gozabbix.UserGetParams{
+		GetParams: gozabbix.GetParams{
+			Output: []string{operatorUserIDField, "roleid"},
+			Filter: map[string]any{"username": []string{username}},
+		},
+		SelectUsrGrps: []string{"usrgrpid"},
+	})
+	if err != nil {
+		return "", fmt.Errorf("find Zabbix operator user: %w", err)
+	}
+	switch len(operatorUsers) {
+	case 0:
+		passwordBytes := make([]byte, 32)
+		if _, err := rand.Read(passwordBytes); err != nil {
+			return "", fmt.Errorf("generate Zabbix operator user password: %w", err)
+		}
+		userIDs, err := api.User().Create(ctx, gozabbix.User{
+			Username:   username,
+			Passwd:     base64.RawURLEncoding.EncodeToString(passwordBytes) + passwordPolicySuffix,
+			RoleID:     admin.RoleID,
+			UserGroups: admin.UserGroups,
+		})
+		if err != nil {
+			return "", fmt.Errorf("create Zabbix operator user: %w", err)
+		}
+		if len(userIDs) != 1 || userIDs[0] == "" {
+			return "", fmt.Errorf("create Zabbix operator user returned %d IDs, expected one", len(userIDs))
+		}
+		return userIDs[0], nil
+	case 1:
+		operator := operatorUsers[0]
+		if operator.UserID == "" {
+			return "", errors.New("zabbix operator user has no user ID")
+		}
+		if operator.RoleID != admin.RoleID || !sameUserGroups(operator.UserGroups, admin.UserGroups) {
+			if _, err := api.User().Update(ctx, gozabbix.User{
+				UserID: operator.UserID, RoleID: admin.RoleID, UserGroups: admin.UserGroups,
+			}); err != nil {
+				return "", fmt.Errorf("align Zabbix operator user permissions with Admin: %w", err)
+			}
+		}
+		return operator.UserID, nil
+	default:
+		return "", fmt.Errorf("expected at most one Zabbix operator user, found %d", len(operatorUsers))
+	}
+}
+
+// ensureOperatorTokenID returns the ID of the operator API token, creating the token if needed.
+func ensureOperatorTokenID(ctx context.Context, api *gozabbix.Client, userID string) (string, error) {
+	var tokens []struct {
+		TokenID string `json:"tokenid"`
+		Name    string `json:"name"`
+	}
+	if err := api.Call(ctx, "token.get", map[string]any{
+		"output":  []string{"tokenid", "name"},
+		"userids": []string{userID},
+	}, &tokens); err != nil {
+		return "", fmt.Errorf("find existing Zabbix operator API token: %w", err)
+	}
+	tokenID := ""
+	for _, token := range tokens {
+		if token.Name != zabbixOperatorTokenName {
+			continue
+		}
+		if tokenID != "" {
+			return "", fmt.Errorf("multiple Zabbix operator API tokens named %q exist", zabbixOperatorTokenName)
+		}
+		tokenID = token.TokenID
+	}
+	if tokenID != "" {
+		return tokenID, nil
+	}
+
+	var result struct {
+		TokenIDs []string `json:"tokenids"`
+	}
+	if err := api.Call(ctx, "token.create", map[string]string{
+		"name": zabbixOperatorTokenName, operatorUserIDField: userID,
+	}, &result); err != nil {
+		return "", fmt.Errorf("create Zabbix operator API token: %w", err)
+	}
+	if len(result.TokenIDs) != 1 || result.TokenIDs[0] == "" {
+		return "", fmt.Errorf("create Zabbix operator API token returned %d IDs, expected one", len(result.TokenIDs))
+	}
+	return result.TokenIDs[0], nil
 }
 
 func verifyOperatorAPIToken(ctx context.Context, apiURL, token, userID string) error {
-	operatorAPI, err := gozabbix.New(apiURL, gozabbix.WithToken(token))
+	operatorAPI, err := zabbixapi.NewClient(apiURL, gozabbix.WithToken(token))
 	if err != nil {
 		return fmt.Errorf("create authenticated Zabbix operator API client: %w", err)
 	}
 	if userID == "" {
-		return errors.New("Zabbix operator API credentials Secret is missing user ID")
+		return errors.New("zabbix operator API credentials Secret is missing user ID")
 	}
 	users, err := operatorAPI.User().Get(ctx, gozabbix.UserGetParams{
-		GetParams: gozabbix.GetParams{Output: []string{"userid"}},
+		GetParams: gozabbix.GetParams{Output: []string{operatorUserIDField}},
 		UserIDs:   []string{userID},
 	})
 	if err != nil {

@@ -1,0 +1,26 @@
+apiVersion: zabbix.swisscom.com/v1
+kind: ZabbixUserGroup
+metadata:
+  labels:
+    app.kubernetes.io/name: zabbix-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: operators
+spec:
+  zabbixInstanceSelector:
+    matchLabels:
+      env: test
+  name: Operators
+  guiAccess: SystemDefault
+  hostGroupRights:
+    - hostGroupRef:
+        name: zabbixhostgroup-sample
+      permission: ReadWrite
+  templateGroupRights:
+    - templateGroupRef:
+        name: linux-templates
+      permission: Read
+  tagFilters:
+    - hostGroupRef:
+        name: zabbixhostgroup-sample
+      tag: team
+      value: ops

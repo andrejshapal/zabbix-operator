@@ -32,6 +32,8 @@ import (
 	zabbixv1 "github.com/andrejshapal/zabbix-operator/api/v1"
 )
 
+const testCredentialsName = "operator-credentials"
+
 var _ = Describe("ZabbixInstance configuration", func() {
 	const (
 		resourceName      = "config-test-resource"
@@ -45,7 +47,7 @@ var _ = Describe("ZabbixInstance configuration", func() {
 
 	BeforeEach(func() {
 		secret := &corev1.Secret{
-			ObjectMeta: metav1.ObjectMeta{Name: "operator-credentials", Namespace: resourceNamespace},
+			ObjectMeta: metav1.ObjectMeta{Name: testCredentialsName, Namespace: resourceNamespace},
 			Data:       map[string][]byte{"password": []byte("first-value")},
 		}
 		Expect(k8sClient.Create(ctx, secret)).To(Succeed())
@@ -110,7 +112,7 @@ server:
 			&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Name: resourceName + "-server", Namespace: resourceNamespace}},
 			&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: resourceName + "-server-config", Namespace: resourceNamespace}},
 			&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: operatorConfig, Namespace: resourceNamespace}},
-			&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: "operator-credentials", Namespace: resourceNamespace}},
+			&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: testCredentialsName, Namespace: resourceNamespace}},
 			&zabbixv1.ZabbixInstance{ObjectMeta: metav1.ObjectMeta{Name: resourceName, Namespace: resourceNamespace}},
 		} {
 			err := k8sClient.Delete(ctx, obj)
@@ -150,7 +152,7 @@ server:
 			}
 		}
 		Expect(passwordEnv).NotTo(BeNil())
-		Expect(passwordEnv.ValueFrom.SecretKeyRef.Name).To(Equal("operator-credentials"))
+		Expect(passwordEnv.ValueFrom.SecretKeyRef.Name).To(Equal(testCredentialsName))
 		Expect(passwordEnv.ValueFrom.SecretKeyRef.Key).To(Equal("password"))
 		firstHash := deployment.Spec.Template.Annotations[configHashAnnotation]
 		Expect(firstHash).NotTo(BeEmpty())
@@ -180,7 +182,7 @@ server:
 		Expect(secondHash).NotTo(Equal(firstHash))
 
 		secret := &corev1.Secret{}
-		secretKey := types.NamespacedName{Name: "operator-credentials", Namespace: resourceNamespace}
+		secretKey := types.NamespacedName{Name: testCredentialsName, Namespace: resourceNamespace}
 		Expect(k8sClient.Get(ctx, secretKey, secret)).To(Succeed())
 		secret.Data["password"] = []byte("second-value")
 		Expect(k8sClient.Update(ctx, secret)).To(Succeed())

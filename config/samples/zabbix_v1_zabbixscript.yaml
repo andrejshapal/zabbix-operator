@@ -1,0 +1,19 @@
+apiVersion: zabbix.swisscom.com/v1
+kind: ZabbixScript
+metadata:
+  labels:
+    app.kubernetes.io/name: zabbix-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: restart-service
+spec:
+  zabbixInstanceSelector:
+    matchLabels:
+      env: test
+  name: Restart service
+  type: Script
+  # ActionOperation scripts can be used by actions; manual scopes show up in the frontend menus.
+  scope: ActionOperation
+  executeOn: Agent
+  command: systemctl restart example-service
+  hostGroupRef:
+    name: zabbixhostgroup-sample

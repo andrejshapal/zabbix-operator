@@ -1,0 +1,348 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.22.0
+  name: zabbixscripts.zabbix.swisscom.com
+spec:
+  group: zabbix.swisscom.com
+  names:
+    kind: ZabbixScript
+    listKind: ZabbixScriptList
+    plural: zabbixscripts
+    singular: zabbixscript
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.name
+      name: Script
+      type: string
+    - jsonPath: .spec.type
+      name: Type
+      type: string
+    - jsonPath: .spec.scope
+      name: Scope
+      type: string
+    - jsonPath: .status.conditions[?(@.type=='Ready')].status
+      name: Ready
+      type: string
+    name: v1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            type: string
+          kind:
+            type: string
+          metadata:
+            type: object
+          spec:
+            properties:
+              authType:
+                enum:
+                - Password
+                - PublicKey
+                type: string
+              command:
+                maxLength: 65535
+                type: string
+              confirmation:
+                maxLength: 255
+                type: string
+              description:
+                maxLength: 65535
+                type: string
+              executeOn:
+                enum:
+                - Agent
+                - Server
+                - ServerOrProxy
+                type: string
+              fullDriftCheckPeriod:
+                type: string
+                x-kubernetes-validations:
+                - message: fullDriftCheckPeriod must not be negative
+                  rule: duration(self) >= duration('0s')
+              hostAccess:
+                enum:
+                - Read
+                - Write
+                type: string
+              hostGroupRef:
+                properties:
+                  name:
+                    minLength: 1
+                    type: string
+                required:
+                - name
+                type: object
+              manualInput:
+                properties:
+                  defaultValue:
+                    maxLength: 255
+                    type: string
+                  prompt:
+                    maxLength: 255
+                    minLength: 1
+                    type: string
+                  validator:
+                    maxLength: 2048
+                    minLength: 1
+                    type: string
+                  validatorType:
+                    default: String
+                    enum:
+                    - String
+                    - List
+                    type: string
+                required:
+                - prompt
+                - validator
+                type: object
+                x-kubernetes-validations:
+                - message: defaultValue requires validatorType String
+                  rule: '!has(self.defaultValue) || !has(self.validatorType) || self.validatorType
+                    == ''String'''
+              menuPath:
+                maxLength: 255
+                type: string
+              name:
+                maxLength: 255
+                minLength: 1
+                type: string
+              newWindow:
+                type: boolean
+              parameters:
+                items:
+                  properties:
+                    name:
+                      type: string
+                    value:
+                      type: string
+                  required:
+                  - name
+                  type: object
+                maxItems: 256
+                type: array
+                x-kubernetes-list-map-keys:
+                - name
+                x-kubernetes-list-type: map
+              passwordFrom:
+                properties:
+                  secretKeyRef:
+                    properties:
+                      key:
+                        minLength: 1
+                        type: string
+                      name:
+                        minLength: 1
+                        type: string
+                    required:
+                    - key
+                    - name
+                    type: object
+                required:
+                - secretKeyRef
+                type: object
+              port:
+                maxLength: 64
+                type: string
+              privateKey:
+                maxLength: 64
+                type: string
+              publicKey:
+                maxLength: 64
+                type: string
+              resyncPeriod:
+                type: string
+                x-kubernetes-validations:
+                - message: resyncPeriod must not be negative
+                  rule: duration(self) >= duration('0s')
+              scope:
+                enum:
+                - ActionOperation
+                - ManualHostAction
+                - ManualEventAction
+                type: string
+              timeout:
+                maxLength: 32
+                type: string
+              type:
+                enum:
+                - Script
+                - IPMI
+                - SSH
+                - Telnet
+                - Webhook
+                - URL
+                type: string
+              url:
+                maxLength: 2048
+                type: string
+              userGroupRef:
+                properties:
+                  name:
+                    minLength: 1
+                    type: string
+                required:
+                - name
+                type: object
+              username:
+                maxLength: 64
+                type: string
+              zabbixInstanceSelector:
+                properties:
+                  matchExpressions:
+                    items:
+                      properties:
+                        key:
+                          type: string
+                        operator:
+                          type: string
+                        values:
+                          items:
+                            type: string
+                          type: array
+                          x-kubernetes-list-type: atomic
+                      required:
+                      - key
+                      - operator
+                      type: object
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  matchLabels:
+                    additionalProperties:
+                      type: string
+                    type: object
+                type: object
+                x-kubernetes-map-type: atomic
+            required:
+            - name
+            - scope
+            - type
+            - zabbixInstanceSelector
+            type: object
+            x-kubernetes-validations:
+            - message: URL scripts require a manual scope
+              rule: 'self.type == ''URL'' ? self.scope != ''ActionOperation'' : true'
+            - message: URL scripts require url, other scripts require command
+              rule: 'self.type == ''URL'' ? (has(self.url) && !has(self.command))
+                : (has(self.command) && !has(self.url))'
+            - message: executeOn can only be set for Script scripts
+              rule: self.type == 'Script' || !has(self.executeOn)
+            - message: authType can only be set for SSH scripts
+              rule: self.type == 'SSH' || !has(self.authType)
+            - message: username is required for SSH and Telnet scripts, username and
+                port cannot be set otherwise
+              rule: 'self.type in [''SSH'', ''Telnet''] ? has(self.username) : (!has(self.username)
+                && !has(self.port))'
+            - message: passwordFrom requires a Telnet script or an SSH script with
+                Password authentication
+              rule: '!has(self.passwordFrom) || self.type == ''Telnet'' || (self.type
+                == ''SSH'' && (!has(self.authType) || self.authType == ''Password''))'
+            - message: publicKey and privateKey are required for SSH scripts with
+                PublicKey authentication and cannot be set otherwise
+              rule: 'self.type == ''SSH'' && has(self.authType) && self.authType ==
+                ''PublicKey'' ? (has(self.publicKey) && has(self.privateKey)) : (!has(self.publicKey)
+                && !has(self.privateKey))'
+            - message: timeout and parameters can only be set for Webhook scripts
+              rule: self.type == 'Webhook' || (!has(self.timeout) && !has(self.parameters))
+            - message: newWindow can only be set for URL scripts
+              rule: self.type == 'URL' || !has(self.newWindow)
+            - message: menuPath, userGroupRef, hostAccess, confirmation and manualInput
+                require a manual scope
+              rule: self.scope != 'ActionOperation' || (!has(self.menuPath) && !has(self.userGroupRef)
+                && !has(self.hostAccess) && !has(self.confirmation) && !has(self.manualInput))
+          status:
+            properties:
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      format: date-time
+                      type: string
+                    message:
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              observedGeneration:
+                format: int64
+                type: integer
+              targets:
+                items:
+                  properties:
+                    instanceUID:
+                      type: string
+                    lastDriftCheck:
+                      format: date-time
+                      type: string
+                    lastReconcileRequest:
+                      type: string
+                    lastTransitionTime:
+                      format: date-time
+                      type: string
+                    message:
+                      type: string
+                    name:
+                      type: string
+                    namespace:
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      type: integer
+                    passwordChecksum:
+                      type: string
+                    ready:
+                      type: boolean
+                    reason:
+                      type: string
+                    scriptID:
+                      type: string
+                  required:
+                  - name
+                  - namespace
+                  - ready
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - namespace
+                - name
+                x-kubernetes-list-type: map
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

@@ -216,9 +216,9 @@ func (r *ZabbixInstanceReconciler) reconcileServiceConfigs(
 		extraEnv    []corev1.EnvVar
 		instance    []corev1.EnvVar
 	}{
-		{name: "server", operatorEnv: operatorConfig.Server, extraEnv: z.Spec.ZabbixServer.ExtraEnv, instance: z.Spec.ZabbixServer.Config},
-		{name: "web", operatorEnv: operatorConfig.WebServer, extraEnv: z.Spec.ZabbixWebServer.ExtraEnv, instance: z.Spec.ZabbixWebServer.Config},
-		{name: "agent", operatorEnv: operatorConfig.Agent, extraEnv: z.Spec.ZabbixAgent.ExtraEnv, instance: z.Spec.ZabbixAgent.Config},
+		{name: componentServer, operatorEnv: operatorConfig.Server, extraEnv: z.Spec.ZabbixServer.ExtraEnv, instance: z.Spec.ZabbixServer.Config},
+		{name: componentWeb, operatorEnv: operatorConfig.WebServer, extraEnv: z.Spec.ZabbixWebServer.ExtraEnv, instance: z.Spec.ZabbixWebServer.Config},
+		{name: componentAgent, operatorEnv: operatorConfig.Agent, extraEnv: z.Spec.ZabbixAgent.ExtraEnv, instance: z.Spec.ZabbixAgent.Config},
 	}
 	configs := make(map[string]serviceConfig, len(services))
 	for _, service := range services {
@@ -321,40 +321,50 @@ func (r *ZabbixInstanceReconciler) mapSecretToInstances(ctx context.Context, obj
 		})
 	}
 
-	operatorConfig, err := r.loadOperatorConfig(ctx)
-	if err != nil {
-		logf.FromContext(ctx).Error(err, "Failed to load operator configuration while handling Secret change", "secret", client.ObjectKeyFromObject(secret))
-		return requests
-	}
 	var instances zabbixv1.ZabbixInstanceList
 	if err := r.List(ctx, &instances, client.InNamespace(secret.Namespace)); err != nil {
 		logf.FromContext(ctx).Error(err, "Failed to list ZabbixInstances after Secret changed", "secret", client.ObjectKeyFromObject(secret))
 		return requests
 	}
+	// This runs for every Secret event in the cluster; avoid parsing the operator configuration
+	// when no instance lives in the Secret's namespace.
+	if len(instances.Items) == 0 {
+		return requests
+	}
+	operatorConfig, err := r.loadOperatorConfig(ctx)
+	if err != nil {
+		logf.FromContext(ctx).Error(err, "Failed to load operator configuration while handling Secret change", "secret", client.ObjectKeyFromObject(secret))
+		return requests
+	}
+	operatorReferences := configReferencesSecret(operatorConfig.Server, secret.Name) ||
+		configReferencesSecret(operatorConfig.WebServer, secret.Name) ||
+		configReferencesSecret(operatorConfig.Agent, secret.Name)
 	for i := range instances.Items {
 		instance := &instances.Items[i]
-		serviceConfigs := [][]corev1.EnvVar{operatorConfig.Server, operatorConfig.WebServer, operatorConfig.Agent}
-		if instance.Spec.ZabbixServer != nil {
-			serviceConfigs = append(serviceConfigs, instance.Spec.ZabbixServer.Config, instance.Spec.ZabbixServer.ExtraEnv)
-		}
-		if instance.Spec.ZabbixWebServer != nil {
-			serviceConfigs = append(serviceConfigs, instance.Spec.ZabbixWebServer.Config, instance.Spec.ZabbixWebServer.ExtraEnv)
-		}
-		if instance.Spec.ZabbixAgent != nil {
-			serviceConfigs = append(serviceConfigs, instance.Spec.ZabbixAgent.Config, instance.Spec.ZabbixAgent.ExtraEnv)
-		}
-		referenced := false
-		for _, values := range serviceConfigs {
-			if configReferencesSecret(values, secret.Name) {
-				referenced = true
-				break
-			}
-		}
-		if referenced {
+		if operatorReferences || instanceReferencesSecret(instance, secret.Name) {
 			requests = append(requests, reconcile.Request{NamespacedName: client.ObjectKeyFromObject(instance)})
 		}
 	}
 	return requests
+}
+
+func instanceReferencesSecret(instance *zabbixv1.ZabbixInstance, name string) bool {
+	var bases []*zabbixv1.ZabbixBase
+	if instance.Spec.ZabbixServer != nil {
+		bases = append(bases, &instance.Spec.ZabbixServer.ZabbixBase)
+	}
+	if instance.Spec.ZabbixWebServer != nil {
+		bases = append(bases, &instance.Spec.ZabbixWebServer.ZabbixBase)
+	}
+	if instance.Spec.ZabbixAgent != nil {
+		bases = append(bases, &instance.Spec.ZabbixAgent.ZabbixBase)
+	}
+	for _, base := range bases {
+		if configReferencesSecret(base.Config, name) || configReferencesSecret(base.ExtraEnv, name) {
+			return true
+		}
+	}
+	return false
 }
 
 func configReferencesSecret(values []corev1.EnvVar, name string) bool {

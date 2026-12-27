@@ -8,5 +8,6 @@ metadata:
 spec:
   zabbixInstanceSelector:
     matchLabels:
-      zabbix: production
+      env: test
   name: Linux templates
+  uuid: 4b3f9d0a7c2e4e1f8a6d5c9b0e7f1a23

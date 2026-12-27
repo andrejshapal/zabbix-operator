@@ -1,0 +1,345 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.22.0
+  name: zabbixusers.zabbix.swisscom.com
+spec:
+  group: zabbix.swisscom.com
+  names:
+    kind: ZabbixUser
+    listKind: ZabbixUserList
+    plural: zabbixusers
+    singular: zabbixuser
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.username
+      name: Username
+      type: string
+    - jsonPath: .spec.roleRef.name
+      name: Role
+      type: string
+    - jsonPath: .status.conditions[?(@.type=='Ready')].status
+      name: Ready
+      type: string
+    name: v1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            type: string
+          kind:
+            type: string
+          metadata:
+            type: object
+          spec:
+            properties:
+              apiTokens:
+                items:
+                  properties:
+                    description:
+                      maxLength: 65535
+                      type: string
+                    expiresAt:
+                      format: date-time
+                      type: string
+                    name:
+                      maxLength: 64
+                      minLength: 1
+                      pattern: ^[-._a-zA-Z0-9]+$
+                      type: string
+                    status:
+                      default: Enabled
+                      enum:
+                      - Enabled
+                      - Disabled
+                      type: string
+                  required:
+                  - name
+                  type: object
+                maxItems: 64
+                type: array
+                x-kubernetes-list-map-keys:
+                - name
+                x-kubernetes-list-type: map
+              autoLogin:
+                type: boolean
+              autoLogout:
+                default: 15m
+                maxLength: 32
+                type: string
+              fullDriftCheckPeriod:
+                type: string
+                x-kubernetes-validations:
+                - message: fullDriftCheckPeriod must not be negative
+                  rule: duration(self) >= duration('0s')
+              lang:
+                default: default
+                maxLength: 7
+                type: string
+              medias:
+                items:
+                  properties:
+                    mediaTypeRef:
+                      properties:
+                        name:
+                          minLength: 1
+                          type: string
+                      required:
+                      - name
+                      type: object
+                    period:
+                      default: 1-7,00:00-24:00
+                      maxLength: 1024
+                      minLength: 1
+                      type: string
+                    sendTo:
+                      items:
+                        maxLength: 1024
+                        minLength: 1
+                        type: string
+                      maxItems: 64
+                      minItems: 1
+                      type: array
+                    severities:
+                      default:
+                      - NOT_CLASSIFIED
+                      - INFO
+                      - WARNING
+                      - AVERAGE
+                      - HIGH
+                      - DISASTER
+                      items:
+                        enum:
+                        - NOT_CLASSIFIED
+                        - INFO
+                        - WARNING
+                        - AVERAGE
+                        - HIGH
+                        - DISASTER
+                        type: string
+                      maxItems: 6
+                      type: array
+                      x-kubernetes-list-type: set
+                    status:
+                      default: Enabled
+                      enum:
+                      - Enabled
+                      - Disabled
+                      type: string
+                  required:
+                  - mediaTypeRef
+                  - sendTo
+                  type: object
+                maxItems: 256
+                type: array
+              name:
+                maxLength: 100
+                type: string
+              passwordFrom:
+                properties:
+                  secretKeyRef:
+                    properties:
+                      key:
+                        minLength: 1
+                        type: string
+                      name:
+                        minLength: 1
+                        type: string
+                    required:
+                    - key
+                    - name
+                    type: object
+                required:
+                - secretKeyRef
+                type: object
+              refresh:
+                default: 30s
+                maxLength: 32
+                type: string
+              resyncPeriod:
+                type: string
+                x-kubernetes-validations:
+                - message: resyncPeriod must not be negative
+                  rule: duration(self) >= duration('0s')
+              roleRef:
+                properties:
+                  name:
+                    minLength: 1
+                    type: string
+                required:
+                - name
+                type: object
+              rowsPerPage:
+                default: 50
+                format: int32
+                maximum: 999999
+                minimum: 1
+                type: integer
+              surname:
+                maxLength: 100
+                type: string
+              theme:
+                default: default
+                enum:
+                - default
+                - blue-theme
+                - dark-theme
+                - hc-light
+                - hc-dark
+                type: string
+              timezone:
+                default: default
+                maxLength: 50
+                type: string
+              url:
+                maxLength: 2048
+                type: string
+              userGroupRefs:
+                items:
+                  properties:
+                    name:
+                      minLength: 1
+                      type: string
+                  required:
+                  - name
+                  type: object
+                maxItems: 256
+                minItems: 1
+                type: array
+              username:
+                maxLength: 100
+                minLength: 1
+                type: string
+                x-kubernetes-validations:
+                - message: the zabbix-operator user is managed by the operator
+                  rule: self != 'zabbix-operator'
+              zabbixInstanceSelector:
+                properties:
+                  matchExpressions:
+                    items:
+                      properties:
+                        key:
+                          type: string
+                        operator:
+                          type: string
+                        values:
+                          items:
+                            type: string
+                          type: array
+                          x-kubernetes-list-type: atomic
+                      required:
+                      - key
+                      - operator
+                      type: object
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  matchLabels:
+                    additionalProperties:
+                      type: string
+                    type: object
+                type: object
+                x-kubernetes-map-type: atomic
+            required:
+            - roleRef
+            - userGroupRefs
+            - username
+            - zabbixInstanceSelector
+            type: object
+          status:
+            properties:
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      format: date-time
+                      type: string
+                    message:
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              observedGeneration:
+                format: int64
+                type: integer
+              targets:
+                items:
+                  properties:
+                    instanceUID:
+                      type: string
+                    lastDriftCheck:
+                      format: date-time
+                      type: string
+                    lastReconcileRequest:
+                      type: string
+                    lastTransitionTime:
+                      format: date-time
+                      type: string
+                    message:
+                      type: string
+                    name:
+                      type: string
+                    namespace:
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      type: integer
+                    passwordChecksum:
+                      type: string
+                    ready:
+                      type: boolean
+                    reason:
+                      type: string
+                    userID:
+                      type: string
+                  required:
+                  - name
+                  - namespace
+                  - ready
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - namespace
+                - name
+                x-kubernetes-list-type: map
+            type: object
+        required:
+        - spec
+        type: object
+        x-kubernetes-validations:
+        - message: the name must be at most 242 characters to name the API token Secret
+          rule: '!has(self.spec.apiTokens) || self.metadata.name.size() <= 242'
+    served: true
+    storage: true
+    subresources:
+      status: {}

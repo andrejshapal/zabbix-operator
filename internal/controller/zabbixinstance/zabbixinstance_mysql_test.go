@@ -84,7 +84,7 @@ var _ = Describe("ZabbixInstance MySQL", func() {
 
 		credentials := &corev1.Secret{}
 		Expect(k8sClient.Get(ctx, mysqlKey, credentials)).To(Succeed())
-		Expect(credentials.Data["MYSQL_PASSWORD"]).To(HaveLen(64))
+		Expect(credentials.Data[mysqlPasswordKey]).To(HaveLen(64))
 		Expect(credentials.Data["MYSQL_ROOT_PASSWORD"]).To(HaveLen(64))
 		Expect(credentials.Data).NotTo(HaveKey("MYSQL_DATABASE"))
 		Expect(credentials.Data).NotTo(HaveKey("MYSQL_USER"))
@@ -114,7 +114,7 @@ var _ = Describe("ZabbixInstance MySQL", func() {
 		))
 		var mysqlPasswordEnv *corev1.EnvVar
 		for i := range mysqlContainer.Env {
-			if mysqlContainer.Env[i].Name == "MYSQL_PASSWORD" {
+			if mysqlContainer.Env[i].Name == mysqlPasswordKey {
 				mysqlPasswordEnv = &mysqlContainer.Env[i]
 				break
 			}
@@ -122,14 +122,14 @@ var _ = Describe("ZabbixInstance MySQL", func() {
 		Expect(mysqlPasswordEnv).NotTo(BeNil())
 		Expect(mysqlPasswordEnv.ValueFrom.SecretKeyRef.Name).To(Equal(credentials.Name))
 
-		for _, deploymentType := range []string{"server", "web"} {
+		for _, deploymentType := range []string{componentServer, componentWeb} {
 			deployment := &appsv1.Deployment{}
 			Expect(k8sClient.Get(ctx, types.NamespacedName{
 				Name:      resourceName + "-" + deploymentType,
 				Namespace: resourceNamespace,
 			}, deployment)).To(Succeed())
 			env := deployment.Spec.Template.Spec.Containers[0].Env
-			expectedSecretEnv := map[string]string{"MYSQL_PASSWORD": "MYSQL_PASSWORD"}
+			expectedSecretEnv := map[string]string{mysqlPasswordKey: mysqlPasswordKey}
 			for i := range env {
 				expectedKey, ok := expectedSecretEnv[env[i].Name]
 				if !ok {
@@ -153,11 +153,15 @@ var _ = Describe("ZabbixInstance MySQL", func() {
 			Expect(deployment.Spec.Template.Spec.Containers[0].EnvFrom).To(ContainElement(HaveField("ConfigMapRef.Name", serviceConfig.Name)))
 		}
 
-		firstPassword := string(credentials.Data["MYSQL_PASSWORD"])
+		firstPassword := string(credentials.Data[mysqlPasswordKey])
+		Expect(k8sClient.Get(ctx, instanceKey, instance)).To(Succeed())
+		resourceVersion := instance.ResourceVersion
 		_, err = controllerReconciler.Reconcile(ctx, reconcile.Request{NamespacedName: instanceKey})
 		Expect(err).NotTo(HaveOccurred())
+		Expect(k8sClient.Get(ctx, instanceKey, instance)).To(Succeed())
+		Expect(instance.ResourceVersion).To(Equal(resourceVersion), "unchanged readiness should not write status")
 		Expect(k8sClient.Get(ctx, mysqlKey, credentials)).To(Succeed())
-		Expect(string(credentials.Data["MYSQL_PASSWORD"])).To(Equal(firstPassword))
+		Expect(string(credentials.Data[mysqlPasswordKey])).To(Equal(firstPassword))
 
 		instance.Spec.MySQL.Enabled = false
 		Expect(k8sClient.Update(ctx, instance)).To(Succeed())
@@ -171,6 +175,6 @@ var _ = Describe("ZabbixInstance MySQL", func() {
 		Expect(apierrors.IsNotFound(err)).To(BeTrue())
 		err = k8sClient.Get(ctx, mysqlKey, credentials)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(string(credentials.Data["MYSQL_PASSWORD"])).To(Equal(firstPassword))
+		Expect(string(credentials.Data[mysqlPasswordKey])).To(Equal(firstPassword))
 	})
 })

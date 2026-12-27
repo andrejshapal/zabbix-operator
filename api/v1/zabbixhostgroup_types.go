@@ -14,6 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
+//nolint:dupl // Host and template groups are separate kinds with the same schema.
 package v1
 
 import (
@@ -21,67 +22,31 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 )
 
-// ZabbixHostGroupSpec defines the desired state of ZabbixHostGroup.
-type ZabbixHostGroupSpec struct {
-	// ResyncPeriod controls how often a successfully reconciled host group is
-	// checked against Zabbix. Zero disables periodic reconciliation.
-	// When omitted, the operator-wide default is used.
-	ResyncPeriod *metav1.Duration `json:"resyncPeriod,omitempty"`
-
-	// ZabbixInstanceSelector selects all ZabbixInstances that receive this host group.
-	// +kubebuilder:validation:Required
-	ZabbixInstanceSelector metav1.LabelSelector `json:"zabbixInstanceSelector"`
-
-	// Name is the host group name in Zabbix.
-	// +kubebuilder:validation:MinLength=1
-	// +kubebuilder:validation:Required
-	Name string `json:"name"`
-
-	// UUID is the Zabbix UUID used to identify the host group.
-	// Zabbix does not allow changing the UUID after creation.
-	// +kubebuilder:validation:MinLength=1
-	// +kubebuilder:validation:Required
-	UUID string `json:"uuid"`
-}
-
-// ZabbixHostGroupStatus defines the observed state of ZabbixHostGroup.
-type ZabbixHostGroupStatus struct {
-	ObservedGeneration int64 `json:"observedGeneration,omitempty"`
-
-	// Targets records the result and Zabbix identifier for each selected instance.
-	// +listType=map
-	// +listMapKey=namespace
-	// +listMapKey=name
-	Targets []ZabbixHostGroupTargetStatus `json:"targets,omitempty"`
-
-	// Conditions represent the current state of the resource.
-	// +listType=map
-	// +listMapKey=type
-	Conditions []metav1.Condition `json:"conditions,omitempty"`
-}
-
-type ZabbixHostGroupTargetStatus struct {
-	Name      string `json:"name"`
-	Namespace string `json:"namespace"`
-	GroupID   string `json:"groupID,omitempty"`
-	Flags     string `json:"flags,omitempty"`
-	UUID      string `json:"uuid,omitempty"`
-	Ready     bool   `json:"ready"`
-	Message   string `json:"message,omitempty"`
-}
-
 // +kubebuilder:object:root=true
 // +kubebuilder:subresource:status
 // +kubebuilder:resource:scope=Cluster
 
 // ZabbixHostGroup is the Schema for the zabbixhostgroups API.
+// https://www.zabbix.com/documentation/current/en/manual/api/reference/hostgroup/object
 type ZabbixHostGroup struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitzero"`
 
-	Spec   ZabbixHostGroupSpec   `json:"spec"`
-	Status ZabbixHostGroupStatus `json:"status,omitzero"`
+	Spec   ZabbixGroupSpec   `json:"spec"`
+	Status ZabbixGroupStatus `json:"status,omitzero"`
 }
+
+// GetGroupSpec returns the desired group state.
+func (g *ZabbixHostGroup) GetGroupSpec() *ZabbixGroupSpec { return &g.Spec }
+
+// GetSyncSpec returns the instance selection and resynchronization settings.
+func (g *ZabbixHostGroup) GetSyncSpec() *ZabbixSyncSpec { return &g.Spec.ZabbixSyncSpec }
+
+// GetSyncStatus returns the observed generation and conditions.
+func (g *ZabbixHostGroup) GetSyncStatus() *ZabbixSyncStatus { return &g.Status.ZabbixSyncStatus }
+
+// GetTargets returns the per-instance results.
+func (g *ZabbixHostGroup) GetTargets() *[]ZabbixGroupTargetStatus { return &g.Status.Targets }
 
 // +kubebuilder:object:root=true
 

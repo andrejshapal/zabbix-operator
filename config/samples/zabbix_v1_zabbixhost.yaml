@@ -1,0 +1,77 @@
+apiVersion: zabbix.swisscom.com/v1
+kind: ZabbixHost
+metadata:
+  labels:
+    app.kubernetes.io/name: zabbix-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: example-service-01
+spec:
+  zabbixInstanceSelector:
+    matchLabels:
+      env: test
+  # Operator fields replacing the groups, templates, proxy and proxy_group of Zabbix exports: they
+  # name ZabbixHostGroup, ZabbixTemplate, ZabbixProxy and ZabbixProxyGroup resources.
+  hostGroupRefs:
+    - name: zabbixhostgroup-sample
+  templateRefs:
+    - name: example-service-by-http
+  proxyGroupRef:
+    name: dev
+  # The remaining fields use the format of Zabbix YAML exports (version 7.4). Hosts have no UUIDs;
+  # uuid fields copied from template exports are ignored.
+  host: example-service-01
+  name: 'Example service 01'
+  description: Example service monitored through the Development proxy group.
+  monitored_by: PROXY_GROUP
+  interfaces:
+    - ip: 192.0.2.10
+      interface_ref: if1
+  items:
+    - name: 'Agent ping'
+      key: agent.ping
+      delay: 30s
+      valuemap:
+        name: 'Agent status'
+      interface_ref: if1
+      tags:
+        - tag: component
+          value: system
+  macros:
+    - macro: '{$EXAMPLE.URL}'
+      value: 'http://example-service-01.example.com'
+      description: Overrides the template macro for this host.
+    - macro: '{$EXAMPLE.PASSWORD}'
+      type: SECRET_TEXT
+      valueFrom:
+        secretKeyRef:
+          name: example-service
+          key: password
+  inventory_mode: MANUAL
+  inventory:
+    location: Data center 1
+    contact: ops@example.com
+  tags:
+    - tag: service
+      value: example
+  valuemaps:
+    - name: 'Agent status'
+      mappings:
+        - value: '0'
+          newvalue: 'Not available'
+        - value: '1'
+          newvalue: Available
+  # Encryption is not part of Zabbix exports. To use PSK, create a Secret in the operator
+  # namespace, e.g.
+  # kubectl -n zabbix-operator-system create secret generic example-service-01-psk \
+  #   --from-literal=identity=example-service-01 --from-literal=psk=$(openssl rand -hex 32)
+  # and reference it:
+  # tlsConnect: PSK
+  # tlsAccept: [PSK]
+  # tlsPSKIdentity:
+  #   secretKeyRef:
+  #     name: example-service-01-psk
+  #     key: identity
+  # tlsPSK:
+  #   secretKeyRef:
+  #     name: example-service-01-psk
+  #     key: psk

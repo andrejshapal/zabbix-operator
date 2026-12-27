@@ -1,0 +1,22 @@
+apiVersion: zabbix.swisscom.com/v1
+kind: ZabbixGlobalMacro
+metadata:
+  labels:
+    app.kubernetes.io/name: zabbix-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: low-space-limit-tmp
+spec:
+  zabbixInstanceSelector:
+    matchLabels:
+      env: test
+  # Macro name with an optional context; {$LOW_SPACE_LIMIT:/tmp} is the same macro.
+  macro: '{$LOW_SPACE_LIMIT:"/tmp"}'
+  type: TEXT
+  value: "10"
+  description: Low free space threshold for /tmp, in percent
+  # Secret macros read their value from a Secret in the operator namespace:
+  # type: SECRET_TEXT
+  # valueFrom:
+  #   secretKeyRef:
+  #     name: zabbix-macros
+  #     key: low-space-limit

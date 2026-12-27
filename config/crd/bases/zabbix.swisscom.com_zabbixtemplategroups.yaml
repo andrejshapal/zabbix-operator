@@ -26,11 +26,25 @@ spec:
             type: object
           spec:
             properties:
+              fullDriftCheckPeriod:
+                type: string
+                x-kubernetes-validations:
+                - message: fullDriftCheckPeriod must not be negative
+                  rule: duration(self) >= duration('0s')
               name:
                 minLength: 1
                 type: string
               resyncPeriod:
                 type: string
+                x-kubernetes-validations:
+                - message: resyncPeriod must not be negative
+                  rule: duration(self) >= duration('0s')
+              uuid:
+                pattern: ^[0-9a-f]{32}$
+                type: string
+                x-kubernetes-validations:
+                - message: uuid is immutable
+                  rule: self == oldSelf
               zabbixInstanceSelector:
                 properties:
                   matchExpressions:
@@ -59,6 +73,7 @@ spec:
                 x-kubernetes-map-type: atomic
             required:
             - name
+            - uuid
             - zabbixInstanceSelector
             type: object
           status:
@@ -108,7 +123,19 @@ spec:
               targets:
                 items:
                   properties:
+                    flags:
+                      type: string
                     groupID:
+                      type: string
+                    instanceUID:
+                      type: string
+                    lastDriftCheck:
+                      format: date-time
+                      type: string
+                    lastReconcileRequest:
+                      type: string
+                    lastTransitionTime:
+                      format: date-time
                       type: string
                     message:
                       type: string
@@ -116,8 +143,17 @@ spec:
                       type: string
                     namespace:
                       type: string
+                    observedGeneration:
+                      format: int64
+                      type: integer
                     ready:
                       type: boolean
+                    reason:
+                      type: string
+                    state:
+                      type: string
+                    uuid:
+                      type: string
                   required:
                   - name
                   - namespace

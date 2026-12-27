@@ -1,0 +1,436 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.22.0
+  name: zabbixproxies.zabbix.swisscom.com
+spec:
+  group: zabbix.swisscom.com
+  names:
+    kind: ZabbixProxy
+    listKind: ZabbixProxyList
+    plural: zabbixproxies
+    singular: zabbixproxy
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.name
+      name: Proxy
+      type: string
+    - jsonPath: .spec.operatingMode
+      name: Mode
+      type: string
+    - jsonPath: .spec.proxyGroupRef.name
+      name: Proxy Group
+      type: string
+    - jsonPath: .status.conditions[?(@.type=='Ready')].status
+      name: Ready
+      type: string
+    name: v1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            type: string
+          kind:
+            type: string
+          metadata:
+            type: object
+          spec:
+            properties:
+              address:
+                maxLength: 255
+                type: string
+              allowedAddresses:
+                maxLength: 255
+                type: string
+              customTimeouts:
+                properties:
+                  browser:
+                    maxLength: 255
+                    minLength: 1
+                    pattern: ^([0-9]+[sm]?|\{\$.+\})$
+                    type: string
+                    x-kubernetes-validations:
+                    - message: timeout must be between 1s and 10m
+                      rule: '!self.matches(''^[0-9]+[sm]?$'') || ((self.matches(''^[0-9]+$'')
+                        ? duration(self + ''s'') : duration(self)) >= duration(''1s'')
+                        && (self.matches(''^[0-9]+$'') ? duration(self + ''s'') :
+                        duration(self)) <= duration(''10m''))'
+                  dbMonitor:
+                    maxLength: 255
+                    minLength: 1
+                    pattern: ^([0-9]+[sm]?|\{\$.+\})$
+                    type: string
+                    x-kubernetes-validations:
+                    - message: timeout must be between 1s and 10m
+                      rule: '!self.matches(''^[0-9]+[sm]?$'') || ((self.matches(''^[0-9]+$'')
+                        ? duration(self + ''s'') : duration(self)) >= duration(''1s'')
+                        && (self.matches(''^[0-9]+$'') ? duration(self + ''s'') :
+                        duration(self)) <= duration(''10m''))'
+                  externalCheck:
+                    maxLength: 255
+                    minLength: 1
+                    pattern: ^([0-9]+[sm]?|\{\$.+\})$
+                    type: string
+                    x-kubernetes-validations:
+                    - message: timeout must be between 1s and 10m
+                      rule: '!self.matches(''^[0-9]+[sm]?$'') || ((self.matches(''^[0-9]+$'')
+                        ? duration(self + ''s'') : duration(self)) >= duration(''1s'')
+                        && (self.matches(''^[0-9]+$'') ? duration(self + ''s'') :
+                        duration(self)) <= duration(''10m''))'
+                  httpAgent:
+                    maxLength: 255
+                    minLength: 1
+                    pattern: ^([0-9]+[sm]?|\{\$.+\})$
+                    type: string
+                    x-kubernetes-validations:
+                    - message: timeout must be between 1s and 10m
+                      rule: '!self.matches(''^[0-9]+[sm]?$'') || ((self.matches(''^[0-9]+$'')
+                        ? duration(self + ''s'') : duration(self)) >= duration(''1s'')
+                        && (self.matches(''^[0-9]+$'') ? duration(self + ''s'') :
+                        duration(self)) <= duration(''10m''))'
+                  script:
+                    maxLength: 255
+                    minLength: 1
+                    pattern: ^([0-9]+[sm]?|\{\$.+\})$
+                    type: string
+                    x-kubernetes-validations:
+                    - message: timeout must be between 1s and 10m
+                      rule: '!self.matches(''^[0-9]+[sm]?$'') || ((self.matches(''^[0-9]+$'')
+                        ? duration(self + ''s'') : duration(self)) >= duration(''1s'')
+                        && (self.matches(''^[0-9]+$'') ? duration(self + ''s'') :
+                        duration(self)) <= duration(''10m''))'
+                  simpleCheck:
+                    maxLength: 255
+                    minLength: 1
+                    pattern: ^([0-9]+[sm]?|\{\$.+\})$
+                    type: string
+                    x-kubernetes-validations:
+                    - message: timeout must be between 1s and 10m
+                      rule: '!self.matches(''^[0-9]+[sm]?$'') || ((self.matches(''^[0-9]+$'')
+                        ? duration(self + ''s'') : duration(self)) >= duration(''1s'')
+                        && (self.matches(''^[0-9]+$'') ? duration(self + ''s'') :
+                        duration(self)) <= duration(''10m''))'
+                  snmpAgent:
+                    maxLength: 255
+                    minLength: 1
+                    pattern: ^([0-9]+[sm]?|\{\$.+\})$
+                    type: string
+                    x-kubernetes-validations:
+                    - message: timeout must be between 1s and 10m
+                      rule: '!self.matches(''^[0-9]+[sm]?$'') || ((self.matches(''^[0-9]+$'')
+                        ? duration(self + ''s'') : duration(self)) >= duration(''1s'')
+                        && (self.matches(''^[0-9]+$'') ? duration(self + ''s'') :
+                        duration(self)) <= duration(''10m''))'
+                  sshAgent:
+                    maxLength: 255
+                    minLength: 1
+                    pattern: ^([0-9]+[sm]?|\{\$.+\})$
+                    type: string
+                    x-kubernetes-validations:
+                    - message: timeout must be between 1s and 10m
+                      rule: '!self.matches(''^[0-9]+[sm]?$'') || ((self.matches(''^[0-9]+$'')
+                        ? duration(self + ''s'') : duration(self)) >= duration(''1s'')
+                        && (self.matches(''^[0-9]+$'') ? duration(self + ''s'') :
+                        duration(self)) <= duration(''10m''))'
+                  telnetAgent:
+                    maxLength: 255
+                    minLength: 1
+                    pattern: ^([0-9]+[sm]?|\{\$.+\})$
+                    type: string
+                    x-kubernetes-validations:
+                    - message: timeout must be between 1s and 10m
+                      rule: '!self.matches(''^[0-9]+[sm]?$'') || ((self.matches(''^[0-9]+$'')
+                        ? duration(self + ''s'') : duration(self)) >= duration(''1s'')
+                        && (self.matches(''^[0-9]+$'') ? duration(self + ''s'') :
+                        duration(self)) <= duration(''10m''))'
+                  zabbixAgent:
+                    maxLength: 255
+                    minLength: 1
+                    pattern: ^([0-9]+[sm]?|\{\$.+\})$
+                    type: string
+                    x-kubernetes-validations:
+                    - message: timeout must be between 1s and 10m
+                      rule: '!self.matches(''^[0-9]+[sm]?$'') || ((self.matches(''^[0-9]+$'')
+                        ? duration(self + ''s'') : duration(self)) >= duration(''1s'')
+                        && (self.matches(''^[0-9]+$'') ? duration(self + ''s'') :
+                        duration(self)) <= duration(''10m''))'
+                required:
+                - browser
+                - dbMonitor
+                - externalCheck
+                - httpAgent
+                - script
+                - simpleCheck
+                - snmpAgent
+                - sshAgent
+                - telnetAgent
+                - zabbixAgent
+                type: object
+              description:
+                type: string
+              fullDriftCheckPeriod:
+                type: string
+                x-kubernetes-validations:
+                - message: fullDriftCheckPeriod must not be negative
+                  rule: duration(self) >= duration('0s')
+              localAddress:
+                maxLength: 255
+                type: string
+              localPort:
+                default: "10051"
+                maxLength: 64
+                pattern: ^([0-9]{1,5}|\{\$.+\})$
+                type: string
+              name:
+                maxLength: 128
+                minLength: 1
+                type: string
+              operatingMode:
+                enum:
+                - Active
+                - Passive
+                type: string
+              port:
+                default: "10051"
+                maxLength: 64
+                pattern: ^([0-9]{1,5}|\{\$.+\})$
+                type: string
+              proxyGroupRef:
+                properties:
+                  name:
+                    minLength: 1
+                    type: string
+                required:
+                - name
+                type: object
+              resyncPeriod:
+                type: string
+                x-kubernetes-validations:
+                - message: resyncPeriod must not be negative
+                  rule: duration(self) >= duration('0s')
+              tlsAccept:
+                default:
+                - NoEncryption
+                items:
+                  enum:
+                  - NoEncryption
+                  - PSK
+                  - Certificate
+                  type: string
+                maxItems: 3
+                minItems: 1
+                type: array
+                x-kubernetes-list-type: set
+              tlsConnect:
+                default: NoEncryption
+                enum:
+                - NoEncryption
+                - PSK
+                - Certificate
+                type: string
+              tlsIssuer:
+                maxLength: 1024
+                type: string
+              tlsPSK:
+                properties:
+                  secretKeyRef:
+                    properties:
+                      key:
+                        minLength: 1
+                        type: string
+                      name:
+                        minLength: 1
+                        type: string
+                    required:
+                    - key
+                    - name
+                    type: object
+                required:
+                - secretKeyRef
+                type: object
+              tlsPSKIdentity:
+                properties:
+                  secretKeyRef:
+                    properties:
+                      key:
+                        minLength: 1
+                        type: string
+                      name:
+                        minLength: 1
+                        type: string
+                    required:
+                    - key
+                    - name
+                    type: object
+                required:
+                - secretKeyRef
+                type: object
+              tlsSubject:
+                maxLength: 1024
+                type: string
+              zabbixInstanceSelector:
+                properties:
+                  matchExpressions:
+                    items:
+                      properties:
+                        key:
+                          type: string
+                        operator:
+                          type: string
+                        values:
+                          items:
+                            type: string
+                          type: array
+                          x-kubernetes-list-type: atomic
+                      required:
+                      - key
+                      - operator
+                      type: object
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  matchLabels:
+                    additionalProperties:
+                      type: string
+                    type: object
+                type: object
+                x-kubernetes-map-type: atomic
+            required:
+            - name
+            - operatingMode
+            - zabbixInstanceSelector
+            type: object
+            x-kubernetes-validations:
+            - message: localAddress is required when proxyGroupRef is set
+              rule: '!has(self.proxyGroupRef) || (has(self.localAddress) && size(self.localAddress)
+                != 0)'
+            - message: localAddress can only be set when proxyGroupRef is set
+              rule: has(self.proxyGroupRef) || !has(self.localAddress) || size(self.localAddress)
+                == 0
+            - message: address is required for passive proxies
+              rule: self.operatingMode != 'Passive' || (has(self.address) && size(self.address)
+                != 0)
+            - message: address, port and tlsConnect can only be set for passive proxies
+              rule: self.operatingMode == 'Passive' || ((!has(self.address) || size(self.address)
+                == 0) && (!has(self.port) || self.port == '10051') && (!has(self.tlsConnect)
+                || self.tlsConnect == 'NoEncryption'))
+            - message: allowedAddresses and tlsAccept can only be set for active proxies
+              rule: self.operatingMode == 'Active' || ((!has(self.allowedAddresses)
+                || size(self.allowedAddresses) == 0) && (!has(self.tlsAccept) || self.tlsAccept
+                == ['NoEncryption']))
+            - message: tlsPSKIdentity and tlsPSK are required when PSK encryption
+                is used and cannot be set otherwise
+              rule: '(has(self.tlsConnect) && self.tlsConnect == ''PSK'') || (has(self.tlsAccept)
+                && ''PSK'' in self.tlsAccept) ? (has(self.tlsPSKIdentity) && has(self.tlsPSK))
+                : (!has(self.tlsPSKIdentity) && !has(self.tlsPSK))'
+            - message: tlsIssuer and tlsSubject can only be set when certificate encryption
+                is used
+              rule: (has(self.tlsConnect) && self.tlsConnect == 'Certificate') ||
+                (has(self.tlsAccept) && 'Certificate' in self.tlsAccept) || ((!has(self.tlsIssuer)
+                || size(self.tlsIssuer) == 0) && (!has(self.tlsSubject) || size(self.tlsSubject)
+                == 0))
+          status:
+            properties:
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      format: date-time
+                      type: string
+                    message:
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              observedGeneration:
+                format: int64
+                type: integer
+              targets:
+                items:
+                  properties:
+                    compatibility:
+                      type: string
+                    instanceUID:
+                      type: string
+                    lastAccess:
+                      format: date-time
+                      type: string
+                    lastDriftCheck:
+                      format: date-time
+                      type: string
+                    lastReconcileRequest:
+                      type: string
+                    lastTransitionTime:
+                      format: date-time
+                      type: string
+                    message:
+                      type: string
+                    name:
+                      type: string
+                    namespace:
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      type: integer
+                    proxyGroupID:
+                      type: string
+                    proxyID:
+                      type: string
+                    ready:
+                      type: boolean
+                    reason:
+                      type: string
+                    state:
+                      type: string
+                    tlsPSKChecksum:
+                      type: string
+                    version:
+                      type: string
+                  required:
+                  - name
+                  - namespace
+                  - ready
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - namespace
+                - name
+                x-kubernetes-list-type: map
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

@@ -1,0 +1,33 @@
+apiVersion: zabbix.swisscom.com/v1
+kind: ZabbixProxy
+metadata:
+  labels:
+    app.kubernetes.io/name: zabbix-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: dev-proxy-a
+spec:
+  zabbixInstanceSelector:
+    matchLabels:
+      env: test
+  name: dev-proxy-a
+  description: Active proxy in the Development proxy group
+  operatingMode: Active
+  # Name of a ZabbixProxyGroup resource; the operator sets its Zabbix ID in each instance.
+  proxyGroupRef:
+    name: dev
+  localAddress: dev-proxy-a.example.com
+  localPort: "10051"
+  allowedAddresses: 10.0.0.0/24
+  # To accept PSK-encrypted connections, create a Secret in the operator namespace, e.g.
+  # kubectl -n zabbix-operator-system create secret generic dev-proxy-a-psk \
+  #   --from-literal=identity=dev-proxy-a --from-literal=psk=$(openssl rand -hex 32)
+  # and reference it:
+  # tlsAccept: [PSK]
+  # tlsPSKIdentity:
+  #   secretKeyRef:
+  #     name: dev-proxy-a-psk
+  #     key: identity
+  # tlsPSK:
+  #   secretKeyRef:
+  #     name: dev-proxy-a-psk
+  #     key: psk

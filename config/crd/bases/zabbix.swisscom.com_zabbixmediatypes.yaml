@@ -1,0 +1,395 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.22.0
+  name: zabbixmediatypes.zabbix.swisscom.com
+spec:
+  group: zabbix.swisscom.com
+  names:
+    kind: ZabbixMediaType
+    listKind: ZabbixMediaTypeList
+    plural: zabbixmediatypes
+    singular: zabbixmediatype
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.name
+      name: Media Type
+      type: string
+    - jsonPath: .spec.type
+      name: Type
+      type: string
+    - jsonPath: .status.conditions[?(@.type=='Ready')].status
+      name: Ready
+      type: string
+    name: v1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            type: string
+          kind:
+            type: string
+          metadata:
+            type: object
+          spec:
+            properties:
+              attempt_interval:
+                maxLength: 32
+                type: string
+              attempts:
+                pattern: ^[0-9]+$
+                type: string
+              authorization_url:
+                maxLength: 2048
+                type: string
+              client_id:
+                maxLength: 255
+                type: string
+              clientSecretFrom:
+                properties:
+                  secretKeyRef:
+                    properties:
+                      key:
+                        minLength: 1
+                        type: string
+                      name:
+                        minLength: 1
+                        type: string
+                    required:
+                    - key
+                    - name
+                    type: object
+                required:
+                - secretKeyRef
+                type: object
+              description:
+                type: string
+              event_menu_name:
+                maxLength: 255
+                type: string
+              event_menu_url:
+                maxLength: 2048
+                type: string
+              fullDriftCheckPeriod:
+                type: string
+                x-kubernetes-validations:
+                - message: fullDriftCheckPeriod must not be negative
+                  rule: duration(self) >= duration('0s')
+              gsm_modem:
+                maxLength: 255
+                type: string
+              max_sessions:
+                pattern: ^[0-9]+$
+                type: string
+              message_format:
+                enum:
+                - TEXT
+                - HTML
+                type: string
+              message_templates:
+                items:
+                  properties:
+                    event_source:
+                      enum:
+                      - TRIGGERS
+                      - DISCOVERY
+                      - AUTOREGISTRATION
+                      - INTERNAL
+                      - SERVICE
+                      type: string
+                    message:
+                      maxLength: 65535
+                      type: string
+                    operation_mode:
+                      enum:
+                      - PROBLEM
+                      - RECOVERY
+                      - UPDATE
+                      type: string
+                    subject:
+                      maxLength: 255
+                      type: string
+                  required:
+                  - event_source
+                  - operation_mode
+                  type: object
+                maxItems: 15
+                type: array
+              name:
+                maxLength: 100
+                minLength: 1
+                type: string
+              parameters:
+                items:
+                  properties:
+                    name:
+                      maxLength: 255
+                      minLength: 1
+                      type: string
+                    sortorder:
+                      pattern: ^[0-9]+$
+                      type: string
+                    value:
+                      maxLength: 2048
+                      type: string
+                  type: object
+                  x-kubernetes-validations:
+                  - message: exactly one of name (webhook) and sortorder (script)
+                      must be set
+                    rule: has(self.name) != has(self.sortorder)
+                maxItems: 256
+                type: array
+              passwordFrom:
+                properties:
+                  secretKeyRef:
+                    properties:
+                      key:
+                        minLength: 1
+                        type: string
+                      name:
+                        minLength: 1
+                        type: string
+                    required:
+                    - key
+                    - name
+                    type: object
+                required:
+                - secretKeyRef
+                type: object
+              process_tags:
+                enum:
+                - "NO"
+                - "YES"
+                type: string
+              provider:
+                enum:
+                - GENERIC_SMTP
+                - GMAIL
+                - GMAIL_RELAY
+                - OFFICE365
+                - OFFICE365_RELAY
+                type: string
+              redirection_url:
+                maxLength: 2048
+                type: string
+              resyncPeriod:
+                type: string
+                x-kubernetes-validations:
+                - message: resyncPeriod must not be negative
+                  rule: duration(self) >= duration('0s')
+              script:
+                type: string
+              script_name:
+                maxLength: 255
+                type: string
+              show_event_menu:
+                enum:
+                - "NO"
+                - "YES"
+                type: string
+              smtp_authentication:
+                enum:
+                - NONE
+                - PASSWORD
+                - OAUTH
+                type: string
+              smtp_email:
+                maxLength: 255
+                type: string
+              smtp_helo:
+                maxLength: 255
+                type: string
+              smtp_port:
+                pattern: ^[0-9]{1,5}$
+                type: string
+              smtp_security:
+                enum:
+                - NONE
+                - STARTTLS
+                - SSL_OR_TLS
+                type: string
+              smtp_server:
+                maxLength: 255
+                type: string
+              smtp_verify_host:
+                enum:
+                - "NO"
+                - "YES"
+                type: string
+              smtp_verify_peer:
+                enum:
+                - "NO"
+                - "YES"
+                type: string
+              status:
+                enum:
+                - ENABLED
+                - DISABLED
+                type: string
+              timeout:
+                maxLength: 32
+                type: string
+              token_url:
+                maxLength: 2048
+                type: string
+              type:
+                enum:
+                - EMAIL
+                - SCRIPT
+                - SMS
+                - WEBHOOK
+                type: string
+              username:
+                maxLength: 255
+                type: string
+              zabbixInstanceSelector:
+                properties:
+                  matchExpressions:
+                    items:
+                      properties:
+                        key:
+                          type: string
+                        operator:
+                          type: string
+                        values:
+                          items:
+                            type: string
+                          type: array
+                          x-kubernetes-list-type: atomic
+                      required:
+                      - key
+                      - operator
+                      type: object
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  matchLabels:
+                    additionalProperties:
+                      type: string
+                    type: object
+                type: object
+                x-kubernetes-map-type: atomic
+            required:
+            - name
+            - type
+            - zabbixInstanceSelector
+            type: object
+            x-kubernetes-validations:
+            - message: SMTP properties can only be set for EMAIL media types
+              rule: self.type == 'EMAIL' || (!has(self.smtp_server) && !has(self.smtp_email)
+                && !has(self.smtp_helo) && !has(self.username) && !has(self.passwordFrom)
+                && !has(self.clientSecretFrom))
+            - message: passwordFrom requires smtp_authentication PASSWORD
+              rule: '!has(self.passwordFrom) || (has(self.smtp_authentication) &&
+                self.smtp_authentication == ''PASSWORD'')'
+            - message: clientSecretFrom requires smtp_authentication OAUTH
+              rule: '!has(self.clientSecretFrom) || (has(self.smtp_authentication)
+                && self.smtp_authentication == ''OAUTH'')'
+            - message: gsm_modem is required for SMS media types and cannot be set
+                otherwise
+              rule: 'self.type == ''SMS'' ? has(self.gsm_modem) : !has(self.gsm_modem)'
+            - message: script_name is required for SCRIPT media types and cannot be
+                set otherwise
+              rule: 'self.type == ''SCRIPT'' ? has(self.script_name) : !has(self.script_name)'
+            - message: script is required for WEBHOOK media types and cannot be set
+                otherwise
+              rule: 'self.type == ''WEBHOOK'' ? has(self.script) : !has(self.script)'
+            - message: parameters require names for WEBHOOK and sortorder for SCRIPT
+                media types
+              rule: '!has(self.parameters) || (self.type == ''WEBHOOK'' && self.parameters.all(p,
+                has(p.name))) || (self.type == ''SCRIPT'' && self.parameters.all(p,
+                has(p.sortorder)))'
+          status:
+            properties:
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      format: date-time
+                      type: string
+                    message:
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              observedGeneration:
+                format: int64
+                type: integer
+              targets:
+                items:
+                  properties:
+                    instanceUID:
+                      type: string
+                    lastDriftCheck:
+                      format: date-time
+                      type: string
+                    lastReconcileRequest:
+                      type: string
+                    lastTransitionTime:
+                      format: date-time
+                      type: string
+                    mediaTypeID:
+                      type: string
+                    message:
+                      type: string
+                    name:
+                      type: string
+                    namespace:
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      type: integer
+                    ready:
+                      type: boolean
+                    reason:
+                      type: string
+                    secretChecksum:
+                      type: string
+                  required:
+                  - name
+                  - namespace
+                  - ready
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - namespace
+                - name
+                x-kubernetes-list-type: map
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

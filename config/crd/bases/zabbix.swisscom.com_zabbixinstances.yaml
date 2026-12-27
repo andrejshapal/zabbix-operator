@@ -2982,6 +2982,105 @@ spec:
                         type: integer
                     type: object
                 type: object
+              authentication:
+                properties:
+                  defaultAuthentication:
+                    default: Internal
+                    enum:
+                    - Internal
+                    - LDAP
+                    type: string
+                  deprovisionedUserGroupRef:
+                    properties:
+                      name:
+                        minLength: 1
+                        type: string
+                    required:
+                    - name
+                    type: object
+                  http:
+                    properties:
+                      caseSensitive:
+                        default: true
+                        type: boolean
+                      loginForm:
+                        default: Zabbix
+                        enum:
+                        - Zabbix
+                        - HTTP
+                        type: string
+                      stripDomains:
+                        items:
+                          minLength: 1
+                          pattern: ^[^,]+$
+                          type: string
+                        type: array
+                        x-kubernetes-list-type: atomic
+                    type: object
+                  ldap:
+                    properties:
+                      caseSensitive:
+                        default: true
+                        type: boolean
+                      provisionInterval:
+                        default: 1h
+                        minLength: 1
+                        type: string
+                      provisioning:
+                        type: boolean
+                      userDirectory:
+                        maxLength: 128
+                        minLength: 1
+                        type: string
+                    required:
+                    - userDirectory
+                    type: object
+                  mfa:
+                    properties:
+                      defaultMethod:
+                        maxLength: 128
+                        minLength: 1
+                        type: string
+                    required:
+                    - defaultMethod
+                    type: object
+                  passwordPolicy:
+                    default: {}
+                    properties:
+                      avoidEasyToGuess:
+                        default: true
+                        type: boolean
+                      minLength:
+                        default: 8
+                        format: int32
+                        maximum: 70
+                        minimum: 1
+                        type: integer
+                      requireDigits:
+                        type: boolean
+                      requireMixedCase:
+                        type: boolean
+                      requireSpecialCharacters:
+                        type: boolean
+                    type: object
+                  saml:
+                    properties:
+                      caseSensitive:
+                        default: true
+                        type: boolean
+                      provisioning:
+                        type: boolean
+                    type: object
+                type: object
+                x-kubernetes-validations:
+                - message: defaultAuthentication LDAP requires ldap
+                  rule: '!has(self.defaultAuthentication) || self.defaultAuthentication
+                    != ''LDAP'' || has(self.ldap)'
+                - message: deprovisionedUserGroupRef is required when LDAP or SAML
+                    provisioning is enabled
+                  rule: '!((has(self.ldap) && has(self.ldap.provisioning) && self.ldap.provisioning)
+                    || (has(self.saml) && has(self.saml.provisioning) && self.saml.provisioning))
+                    || has(self.deprovisionedUserGroupRef)'
               global:
                 properties:
                   commonLabels:

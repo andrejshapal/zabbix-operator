@@ -1,0 +1,54 @@
+apiVersion: zabbix.swisscom.com/v1
+kind: ZabbixAction
+metadata:
+  labels:
+    app.kubernetes.io/name: zabbix-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: notify-operators
+spec:
+  zabbixInstanceSelector:
+    matchLabels:
+      env: test
+  name: Notify operators
+  # eventSource cannot be changed after creation.
+  eventSource: Trigger
+  escPeriod: 1h
+  filter:
+    evalType: Custom
+    formula: A and (B or C)
+    conditions:
+      - type: HostGroup
+        formulaID: A
+        hostGroupRef:
+          name: zabbixhostgroup-sample
+      # Triggers are referenced by the host or template they belong to and their name.
+      - type: Trigger
+        formulaID: B
+        trigger:
+          templateRef:
+            name: example-service-by-http
+          name: 'Example: Request rate is too high'
+      - type: TriggerSeverity
+        formulaID: C
+        operator: GreaterOrEquals
+        # Zabbix severity value: 4 is High.
+        value: "4"
+  operations:
+    - type: SendMessage
+      message:
+        mediaTypeRef:
+          name: email
+      userGroupRefs:
+        - name: operators
+    - type: GlobalScript
+      escStepFrom: 2
+      escStepTo: 2
+      scriptRef:
+        name: restart-service
+      commandCurrentHost: true
+  recoveryOperations:
+    - type: NotifyAllInvolved
+      message: {}
+  updateOperations:
+    - type: NotifyAllInvolved
+      message: {}

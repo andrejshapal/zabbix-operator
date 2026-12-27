@@ -43,11 +43,13 @@ var _ = Describe("ZabbixHostGroup Controller", func() {
 		if apierrors.IsNotFound(err) {
 			resource = &zabbixv1.ZabbixHostGroup{
 				ObjectMeta: metav1.ObjectMeta{Name: resourceName},
-				Spec: zabbixv1.ZabbixHostGroupSpec{
+				Spec: zabbixv1.ZabbixGroupSpec{
 					Name: "Linux servers",
 					UUID: "00000000000000000000000000000001",
-					ZabbixInstanceSelector: metav1.LabelSelector{
-						MatchLabels: map[string]string{"test": "no-matching-instance"},
+					ZabbixSyncSpec: zabbixv1.ZabbixSyncSpec{
+						ZabbixInstanceSelector: metav1.LabelSelector{
+							MatchLabels: map[string]string{"test": "no-matching-instance"},
+						},
 					},
 				},
 			}
@@ -75,7 +77,7 @@ var _ = Describe("ZabbixHostGroup Controller", func() {
 
 		result, err := controllerReconciler.Reconcile(ctx, reconcile.Request{NamespacedName: key})
 		Expect(err).NotTo(HaveOccurred())
-		Expect(result.Requeue).To(BeTrue())
+		Expect(result.IsZero()).To(BeTrue())
 
 		_, err = controllerReconciler.Reconcile(ctx, reconcile.Request{NamespacedName: key})
 		Expect(err).NotTo(HaveOccurred())

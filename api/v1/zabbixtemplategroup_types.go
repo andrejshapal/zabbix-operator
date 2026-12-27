@@ -14,6 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
+//nolint:dupl // Host and template groups are separate kinds with the same schema.
 package v1
 
 import (
@@ -21,59 +22,31 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 )
 
-// ZabbixTemplateGroupSpec defines the desired state of ZabbixTemplateGroup.
-type ZabbixTemplateGroupSpec struct {
-	// ResyncPeriod controls how often a successfully reconciled template group is
-	// checked against Zabbix. Zero disables periodic reconciliation.
-	// When omitted, the operator-wide default is used.
-	ResyncPeriod *metav1.Duration `json:"resyncPeriod,omitempty"`
-
-	// ZabbixInstanceSelector selects all ZabbixInstances that receive this template group.
-	// +kubebuilder:validation:Required
-	ZabbixInstanceSelector metav1.LabelSelector `json:"zabbixInstanceSelector"`
-
-	// Name is the template group name in Zabbix.
-	// +kubebuilder:validation:MinLength=1
-	// +kubebuilder:validation:Required
-	Name string `json:"name"`
-}
-
-// ZabbixTemplateGroupStatus defines the observed state of ZabbixTemplateGroup.
-type ZabbixTemplateGroupStatus struct {
-	ObservedGeneration int64 `json:"observedGeneration,omitempty"`
-
-	// Targets records the result and Zabbix identifier for each selected instance.
-	// +listType=map
-	// +listMapKey=namespace
-	// +listMapKey=name
-	Targets []ZabbixTemplateGroupTargetStatus `json:"targets,omitempty"`
-
-	// Conditions represent the current state of the resource.
-	// +listType=map
-	// +listMapKey=type
-	Conditions []metav1.Condition `json:"conditions,omitempty"`
-}
-
-type ZabbixTemplateGroupTargetStatus struct {
-	Name      string `json:"name"`
-	Namespace string `json:"namespace"`
-	GroupID   string `json:"groupID,omitempty"`
-	Ready     bool   `json:"ready"`
-	Message   string `json:"message,omitempty"`
-}
-
 // +kubebuilder:object:root=true
 // +kubebuilder:subresource:status
 // +kubebuilder:resource:scope=Cluster
 
 // ZabbixTemplateGroup is the Schema for the zabbixtemplategroups API.
+// https://www.zabbix.com/documentation/current/en/manual/api/reference/templategroup/object
 type ZabbixTemplateGroup struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitzero"`
 
-	Spec   ZabbixTemplateGroupSpec   `json:"spec"`
-	Status ZabbixTemplateGroupStatus `json:"status,omitzero"`
+	Spec   ZabbixGroupSpec   `json:"spec"`
+	Status ZabbixGroupStatus `json:"status,omitzero"`
 }
+
+// GetGroupSpec returns the desired group state.
+func (g *ZabbixTemplateGroup) GetGroupSpec() *ZabbixGroupSpec { return &g.Spec }
+
+// GetSyncSpec returns the instance selection and resynchronization settings.
+func (g *ZabbixTemplateGroup) GetSyncSpec() *ZabbixSyncSpec { return &g.Spec.ZabbixSyncSpec }
+
+// GetSyncStatus returns the observed generation and conditions.
+func (g *ZabbixTemplateGroup) GetSyncStatus() *ZabbixSyncStatus { return &g.Status.ZabbixSyncStatus }
+
+// GetTargets returns the per-instance results.
+func (g *ZabbixTemplateGroup) GetTargets() *[]ZabbixGroupTargetStatus { return &g.Status.Targets }
 
 // +kubebuilder:object:root=true
 

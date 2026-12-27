@@ -1,0 +1,35 @@
+apiVersion: zabbix.swisscom.com/v1
+kind: ZabbixUser
+metadata:
+  labels:
+    app.kubernetes.io/name: zabbix-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: alice
+spec:
+  zabbixInstanceSelector:
+    matchLabels:
+      env: test
+  username: alice
+  name: Alice
+  passwordFrom:
+    secretKeyRef:
+      name: zabbix-users
+      key: alice
+  roleRef:
+    name: operators
+  apiTokens:
+    - name: grafana
+      description: Grafana data source
+    - name: ci
+      expiresAt: "2030-01-01T00:00:00Z"
+  userGroupRefs:
+    - name: operators
+  medias:
+    - mediaTypeRef:
+        name: email
+      sendTo:
+        - alice@example.com
+      severities:
+        - AVERAGE
+        - HIGH
+        - DISASTER

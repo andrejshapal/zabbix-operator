@@ -14,8 +14,7 @@
 
 ### Fast to minikube
 ```sh
-make manifests docker-build IMG=njuhaandrej/zabbix-operator:0.0.3
-minikube image load njuhaandrej/zabbix-operator:0.0.3
+make manifests docker-build IMG=njuhaandrej/zabbix-operator:0.0.4
 make deploy IMG=njuhaandrej/zabbix-operator:0.0.3
 kubectl apply -k config/samples/
 kubectl rollout restart deployment/zabbix-operator-controller-manager -n zabbix-operator-system
@@ -76,13 +75,41 @@ expose it outside the cluster; the sample exposes the web UI as a NodePort. The 
 
 ### Zabbix resource resynchronization
 
-After a successful Zabbix API sync, `ZabbixHostGroup` resources are periodically reconciled to
+After a successful Zabbix API sync, cluster-scoped resources are periodically reconciled to
 overwrite out-of-band changes made directly in Zabbix. The default interval is `10m`; configure the
 operator-wide default with `--default-resync-period` on the manager. A resource can override this
 using `spec.resyncPeriod`. Set it to `0s` to disable periodic reconciliation for that resource;
-changes to the CR, selected `ZabbixInstance`s, or credentials still trigger reconciliation. Failed
-reconciliations are retried by controller-runtime with exponential backoff rather than waiting for
-the normal resync interval.
+changes to the CR, selected `ZabbixInstance`s, or credentials still trigger reconciliation.
+`--resync-jitter=20` spreads the default interval over 8–12 minutes; use `0` for fixed intervals.
+Transient errors retry with backoff. Invalid specs wait for a correction. Requests rejected as
+invalid parameters are revisited on changes or the next periodic check, not in a tight retry loop.
+
+Hosts and templates check the full Zabbix export on every reconciliation by default. To reduce
+export traffic, set `spec.fullDriftCheckPeriod: 1h` alongside `spec.resyncPeriod: 10m`.
+Healthy, unchanged targets still check existence and identity on every sync. Changes to desired
+configuration, failed attempts and manual requests bypass this optimization. With periodic
+reconciliation disabled, the drift period does not schedule a separate timer.
+
+To request a full check, change the annotation value, for example:
+
+```sh
+kubectl annotate zabbixhost my-host zabbix.swisscom.com/reconcile-at="$(date +%s)" --overwrite
+```
+
+`status.targets` reports each instance UID, last successful generation, reason and transition time.
+An unsuccessful follow-up step retains the remote ID; only successful targets consume the request.
+The manager metrics endpoint exposes `zabbix_api_requests_total`, `zabbix_api_errors_total`,
+`zabbix_api_request_duration_seconds`, `zabbix_api_requests_in_flight` and
+`zabbix_api_resource_operations_total` by API method. Batched writes count as one operation.
+`zabbix_operator_target_reconcile_duration_seconds`, `zabbix_operator_dependency_waits_total`
+and `zabbix_operator_drift_detected_total` distinguish controller work, blocked targets and export
+drift. Metric labels do not contain individual resource names or token values.
+
+The manager accepts three positive concurrency limits: `--max-concurrent-reconciles` (5 resources
+per controller), `--max-concurrent-instances` (3 targets per resource, including cleanup), and
+`--max-concurrent-requests-per-instance` (10 in-flight API requests per instance across controllers
+in one manager). Requests time out individually after 30 seconds. A failed target does not cancel
+other targets. Dependencies must be ready for the current generation on the specific instance.
 
 ```yaml
 spec:
@@ -93,6 +120,247 @@ spec:
   name: Linux servers
   uuid: 00000000000000000000000000000001
 ```
+
+Zabbix proxy groups have no UUID. A `ZabbixProxyGroup` is tracked by the proxy group ID recorded in
+`status.targets` and, if that is lost, found by its unique name. It manages `name`, `description`,
+`failoverDelay` (default `1m`) and `minOnline` (default `1`); `status.targets[].state` reports the
+proxy group state observed during the last reconciliation.
+
+A `ZabbixProxy` manages all writable Zabbix proxy properties and is tracked like a proxy group (ID,
+then unique name). Instead of a Zabbix ID, `spec.proxyGroupRef.name` names a `ZabbixProxyGroup`
+resource; in every selected instance the operator uses the proxy group ID from that resource's
+`status.targets`. Until the proxy group is ready in an instance, the proxy reports `Ready=False`
+with reason `DependencyNotReady` and is reconciled again when the proxy group changes.
+`localAddress` is required with a proxy group. Properties that do not apply to the operating mode
+(`address`, `port` and `tlsConnect` for passive proxies; `allowedAddresses` and `tlsAccept` for
+active ones) are rejected by validation. Setting `customTimeouts` enables proxy-specific timeouts.
+
+PSK encryption reads `tlsPSKIdentity` and `tlsPSK` from Secrets in the operator namespace
+(`--operator-namespace`, defaulting to `POD_NAMESPACE`) through `secretKeyRef`:
+
+```yaml
+spec:
+  operatingMode: Active
+  tlsAccept: [PSK]
+  tlsPSKIdentity:
+    secretKeyRef: {name: proxy-psk, key: identity}
+  tlsPSK:
+    secretKeyRef: {name: proxy-psk, key: psk}
+```
+
+Zabbix does not return PSKs, so the operator stores a SHA-256 checksum in
+`status.targets[].tlsPSKChecksum` and writes the PSK again when the Secret changes. A PSK changed
+directly in Zabbix cannot be detected.
+
+A `ZabbixGlobalMacro` manages a Zabbix global macro (`macro`, `type`, `value`, `description`). It is
+tracked by the global macro ID and, if that is lost, by the macro name and context. Equivalent
+forms, e.g. `{$PATH:"/tmp"}` and `{$PATH:/tmp}`, identify the same macro and do not cause updates.
+`type` is `TEXT` (default), `SECRET_TEXT` or `VAULT`, as in Zabbix exports. `value` and `valueFrom`
+are mutually exclusive; `valueFrom` reads the value from a Secret in the operator namespace, and
+`SECRET_TEXT` macros must use it:
+
+```yaml
+spec:
+  zabbixInstanceSelector:
+    matchLabels:
+      env: production
+  macro: '{$SNMP_COMMUNITY}'
+  type: SECRET_TEXT
+  valueFrom:
+    secretKeyRef: {name: zabbix-macros, key: snmp-community}
+```
+
+Zabbix does not return secret macro values, so the operator stores an HMAC-SHA256 checksum keyed
+with its API token in `status.targets[].valueChecksum` and writes the value again when the Secret
+changes or the token is rotated. A secret value changed directly in Zabbix cannot be detected. Host,
+host prototype and template macros have no resource of their own; they are declared in the specs
+of those resources.
+
+A `ZabbixTemplate` manages a Zabbix template with all its entities: macros, value maps, items,
+triggers, graphs, discovery rules (with item, trigger, graph and host prototypes and overrides),
+web scenarios and dashboards. Apart from the operator fields, the spec uses the format of a Zabbix
+YAML export (version 7.4), so an exported template can be copied into the spec with few changes:
+
+- Replace `groups` with `templateGroupRefs` naming `ZabbixTemplateGroup` resources.
+- Replace `templates` (linked templates) with `templateRefs` naming `ZabbixTemplate` resources;
+  the same applies to host prototype `templates` and discovery rule override operations.
+- Replace host prototype `group_links` with `hostGroupRefs` naming `ZabbixHostGroup` resources.
+- Move the top-level `triggers` and `graphs` of the export (those using several items) into the spec.
+- Replace secret macro values with `valueFrom`.
+
+```yaml
+spec:
+  zabbixInstanceSelector:
+    matchLabels:
+      env: production
+  templateGroupRefs:
+    - name: templates-custom
+  template: Custom Linux
+  name: Custom Linux
+  macros:
+    - macro: '{$CPU.UTIL.CRIT}'
+      value: '90'
+  items:
+    - name: CPU utilization
+      type: DEPENDENT
+      key: system.cpu.util
+      value_type: FLOAT
+      units: '%'
+      master_item:
+        key: system.cpu.util.raw
+```
+
+The operator writes the template with `configuration.import`. It stores a checksum of the imported
+document (`status.targets[].documentChecksum`) and of the template's export
+(`status.targets[].exportChecksum`), and imports again only when the spec, a referenced Secret or
+the export changes, so manual changes are reverted and entities missing from the spec are deleted.
+`interface_ref` is not allowed in templates. Referenced resources must be ready in the same instance first.
+UUIDs from the export are kept, so the template and its entities keep their identity in Zabbix.
+The template UUID is immutable. Missing UUIDs are derived from the resource name and each entity's
+key or name, so they stay stable; changing a key, or a trigger's name or expressions, then recreates
+the entity and loses its history. Copies of an export used for different templates must not share
+UUIDs; remove them from the copy to let the operator derive new ones.
+Template and host prototype macros of type `SECRET_TEXT` are tracked with a checksum in
+`status.targets[].valueChecksum`, as for global macros.
+To keep the CRD validation cost within Kubernetes limits, a template has at most 500 discovery
+rules, a discovery rule at most 10 host prototypes and a host prototype at most 100 macros.
+
+A `ZabbixHost` manages a Zabbix host with its interfaces, macros, inventory, tags, value maps,
+items, triggers, graphs, discovery rules and web scenarios. Like templates, the spec uses the format
+of a Zabbix YAML export (version 7.4), with these changes:
+
+- Replace `groups` with `hostGroupRefs` naming `ZabbixHostGroup` resources.
+- Replace `templates` with `templateRefs` naming `ZabbixTemplate` resources.
+- Replace `proxy` and `proxy_group` with `proxyRef` (a `ZabbixProxy`) and `proxyGroupRef`
+  (a `ZabbixProxyGroup`); `monitored_by` must be `PROXY` or `PROXY_GROUP` respectively.
+- Move the top-level `triggers` and `graphs` of the export into the spec.
+- Replace secret macro values with `valueFrom`, and `ipmi_password` with `ipmiPasswordFrom`.
+
+```yaml
+spec:
+  zabbixInstanceSelector:
+    matchLabels:
+      env: production
+  hostGroupRefs:
+    - name: linux-servers
+  templateRefs:
+    - name: custom-linux
+  host: web-01
+  interfaces:
+    - interface_ref: if1
+      type: AGENT
+      ip: 10.0.0.10
+      port: '10050'
+  items:
+    - name: Agent ping
+      key: agent.ping
+      interface_ref: if1
+```
+
+Host exports contain no UUIDs; UUIDs in the spec are ignored. Drift is detected with the same
+document and export checksums as for templates. Changing `host` renames the host with
+`host.update` before importing. In `AUTOMATIC` inventory mode only the inventory fields set in the
+spec are managed. Encryption is not part of exports and is set with `host.update`: `tlsConnect`,
+`tlsAccept`, `tlsIssuer`, `tlsSubject`, `tlsPSKIdentity` and `tlsPSK` (read from a Secret). Zabbix
+does not return the PSK, so it is tracked with a checksum in `status.targets[].tlsPSKChecksum`.
+
+#### Users, notifications and actions
+
+These kinds are reconciled with the Zabbix `create`, `get`, `update` and `delete` methods. Objects
+are matched by name, so existing objects with the same name are adopted and overwritten. References
+use the names of Kubernetes resources and are resolved to the Zabbix IDs of each instance; a
+reference that is not ready yet sets `Ready=False` with reason `DependencyNotReady`.
+
+| Kind | Zabbix object | References |
+|------|---------------|------------|
+| `ZabbixRole` | User role (`role`) | Frontend modules by manifest ID |
+| `ZabbixUserGroup` | User group (`usergroup`) | `ZabbixHostGroup`, `ZabbixTemplateGroup` |
+| `ZabbixMediaType` | Media type (`mediatype`), using the field names of media type exports | — |
+| `ZabbixUser` | User (`user`) | `ZabbixRole`, `ZabbixUserGroup`, `ZabbixMediaType` |
+| `ZabbixScript` | Global script (`script`) | `ZabbixHostGroup`, `ZabbixUserGroup` |
+| `ZabbixAction` | Trigger, discovery, autoregistration and internal actions (`action`) | `ZabbixHostGroup`, `ZabbixHost`, `ZabbixTemplate`, `ZabbixProxy`, `ZabbixMediaType`, `ZabbixUserGroup`, `ZabbixUser`, `ZabbixScript` |
+
+Passwords and secrets (`passwordFrom`, `clientSecretFrom`) are read from Secrets in the operator
+namespace. Zabbix does not return them, so they are tracked with checksums in status and resent
+when the Secret changes. The `zabbix-operator` user cannot be managed with a `ZabbixUser`; take care
+when managing the built-in Super admin role or the groups of the operator user, because removing
+its permissions breaks reconciliation.
+
+`spec.apiTokens` of a `ZabbixUser` manages the API tokens of the user (name, description, status
+and expiry). The operator owns all tokens of the user and deletes tokens that are not listed. The
+generated token values are written to the Secret `<instance name>-<ZabbixUser name>-api-tokens` in the namespace of
+every selected `ZabbixInstance`, with one key per token name, since every instance issues its own
+tokens. The Secret is controlled by the `ZabbixUser` and deleted with it; delete a key from the
+Secret to regenerate that token. A Secret with that name that is not controlled by the user is
+never modified. If the combined name exceeds 253 characters, the Secret name is
+`zabbix-<SHA-256 of instance name, NUL, and user resource name>-api-tokens`.
+
+```yaml
+spec:
+  apiTokens:
+    - name: grafana
+      description: Grafana data source
+    - name: ci
+      status: Enabled
+      expiresAt: "2030-01-01T00:00:00Z"
+```
+
+Action trigger conditions reference a trigger by the host or template it belongs to and its name:
+
+```yaml
+conditions:
+  - type: Trigger
+    trigger:
+      templateRef:
+        name: example-service-by-http
+      name: 'Example: Request rate is too high'
+```
+
+The name must match exactly one trigger. GlobalScript operations require a `ZabbixScript` with
+scope `ActionOperation`. `eventSource` is immutable. Service actions, discovery rule and discovery check
+conditions, MFA methods and user directories are not supported.
+
+#### Authentication settings
+
+`spec.authentication` of a `ZabbixInstance` manages the frontend authentication settings
+(`authentication.update`). When it is omitted, the settings are left untouched; when it is set, the
+operator owns all of them and resets unspecified settings to the Zabbix defaults. HTTP, LDAP, SAML
+and MFA authentication are enabled by adding their section:
+
+```yaml
+spec:
+  authentication:
+    defaultAuthentication: LDAP       # Internal (default) or LDAP
+    passwordPolicy:
+      minLength: 12
+      requireMixedCase: true
+      requireDigits: true
+      requireSpecialCharacters: false
+      avoidEasyToGuess: true
+    http:                             # requires $ALLOW_HTTP_AUTH in the frontend configuration
+      loginForm: Zabbix
+      stripDomains: [example.com]
+    ldap:
+      userDirectory: Corporate LDAP   # name of a user directory in Zabbix
+      provisioning: true
+      provisionInterval: 1h
+    saml:
+      provisioning: false
+    deprovisionedUserGroupRef:
+      name: deprovisioned-users       # ZabbixUserGroup with status Disabled
+    mfa:
+      defaultMethod: TOTP             # name of an MFA method in Zabbix
+```
+
+User directories and MFA methods are not managed by the operator and are referenced by their name
+in Zabbix. Provisioning requires `deprovisionedUserGroupRef`. The outcome is reported in the
+`AuthenticationConfigured` condition of the instance, and the settings are checked for drift every
+`--default-resync-period`. The operator authenticates with an API token, so changing the default
+authentication or the password policy does not affect it.
+
+The `ZabbixInstance` `Ready` condition becomes `True` once the web Deployment is available
+and the operator has verified access to the Zabbix API with its own credentials.
+`AuthenticationConfigured` separately reports whether the requested authentication settings were applied.
 
 ### Zabbix environment configuration
 
@@ -173,6 +441,13 @@ By default, the Zabbix server and agent use TCP liveness and readiness checks on
 that allow up to five minutes for startup. Managed MySQL uses `mysqladmin ping` for its liveness,
 readiness, and startup probes. Set a component's `livenessProbe`, `readinessProbe`, or `startupProbe`
 to override its defaults.
+
+### Zabbix API integration checks
+
+`go test -tags=integration ./internal/controller/zabbixsync -run TestGroupAPIIntegration -count=1`
+uses `ZABBIX_TEST_URL` (the JSON-RPC endpoint) and `ZABBIX_TEST_TOKEN` for an isolated Zabbix
+instance. It creates temporary host and template groups, checks unchanged sync, renaming and
+drift repair, and deletes them during cleanup. It needs no Kubernetes cluster.
 
 ### To Uninstall
 **Delete the instances (CRs) from the cluster:**

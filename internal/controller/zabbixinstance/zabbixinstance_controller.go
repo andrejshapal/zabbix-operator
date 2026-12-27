@@ -18,25 +18,43 @@ package zabbixinstance
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
 	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	networkingv1 "k8s.io/api/networking/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
+	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	zabbixv1 "github.com/andrejshapal/zabbix-operator/api/v1"
+	"github.com/andrejshapal/zabbix-operator/internal/controller/zabbixsync"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 )
+
+// components lists the Zabbix components in the order used by generateDeployments.
+const (
+	componentServer     = "server"
+	componentWeb        = "web"
+	componentAgent      = "agent"
+	componentMySQL      = "mysql"
+	appNameLabel        = "app.kubernetes.io/name"
+	mysqlPasswordKey    = "MYSQL_PASSWORD"
+	operatorUserIDField = "userid"
+)
+
+var components = []string{componentServer, componentWeb, componentAgent}
 
 // ZabbixInstanceReconciler reconciles a ZabbixInstance object
 type ZabbixInstanceReconciler struct {
@@ -44,6 +62,13 @@ type ZabbixInstanceReconciler struct {
 	Scheme                     *runtime.Scheme
 	OperatorConfigMapName      string
 	OperatorConfigMapNamespace string
+	// DefaultResyncPeriod is the interval after which the authentication settings are checked
+	// for changes made in Zabbix. Zero disables the periodic check.
+	DefaultResyncPeriod *time.Duration
+	ResyncJitter        int
+	// NewCaller creates Zabbix API clients authenticated with the operator token. Defaults to
+	// zabbixsync.NewCaller.
+	NewCaller func(apiURL, token string) (zabbixsync.Caller, error)
 }
 
 // +kubebuilder:rbac:groups=zabbix.swisscom.com,resources=zabbixinstances,verbs=get;list;watch;create;update;patch;delete
@@ -52,6 +77,8 @@ type ZabbixInstanceReconciler struct {
 // +kubebuilder:rbac:groups=apps,resources=deployments,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=apps,resources=statefulsets,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups="",resources=configmaps;services;secrets,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=networking.k8s.io,resources=ingresses,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=zabbix.swisscom.com,resources=zabbixusergroups,verbs=get;list;watch
 
 func (r *ZabbixInstanceReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	log := logf.FromContext(ctx)
@@ -92,19 +119,22 @@ func (r *ZabbixInstanceReconciler) Reconcile(ctx context.Context, req ctrl.Reque
 	if err := r.reconcileZabbixServices(ctx, &zabbixInstance); err != nil {
 		return ctrl.Result{}, err
 	}
+	if err := r.reconcileWebIngress(ctx, &zabbixInstance); err != nil {
+		return ctrl.Result{}, err
+	}
 
 	generatedConfig := map[string][]corev1.EnvVar{
-		"server": nil,
-		"web": {
+		componentServer: nil,
+		componentWeb: {
 			{Name: "ZBX_SERVER_HOST", Value: zabbixInstance.Name + "-server"},
 			{Name: "ZBX_SERVER_PORT", Value: strconv.Itoa(int(zabbixServicePort(zabbixInstance.Spec.ZabbixServer.Service, 10051)))},
 		},
-		"agent": {
+		componentAgent: {
 			{Name: "ZBX_SERVER_HOST", Value: zabbixInstance.Name + "-server"},
 			{Name: "ZBX_SERVER_PORT", Value: strconv.Itoa(int(zabbixServicePort(zabbixInstance.Spec.ZabbixServer.Service, 10051)))},
 		},
 	}
-	for _, component := range []string{"server", "web"} {
+	for _, component := range []string{componentServer, componentWeb} {
 		generatedConfig[component] = mergeEnv(generatedConfig[component], mysqlConnectionConfig(&zabbixInstance, component))
 	}
 	serviceConfigs, err := r.reconcileServiceConfigs(ctx, &zabbixInstance, operatorConfig, generatedConfig)
@@ -112,18 +142,10 @@ func (r *ZabbixInstanceReconciler) Reconcile(ctx context.Context, req ctrl.Reque
 		return ctrl.Result{}, err
 	}
 
-	desiredDeployments := r.generateDeployments(&zabbixInstance)
-	deployments, err := r.getDeployments(ctx, &zabbixInstance)
-	if err != nil {
-		log.Error(err, "Failed to get existing deployments", "error", err)
-		return ctrl.Result{}, err
-	}
-
-	for i, d := range deployments {
-		dd := desiredDeployments[i]
-		component := []string{"server", "web", "agent"}[i]
+	for i, deployment := range r.generateDeployments(&zabbixInstance) {
+		component := components[i]
 		serviceConfig := serviceConfigs[component]
-		container := &dd.Spec.Template.Spec.Containers[0]
+		container := &deployment.Spec.Template.Spec.Containers[0]
 		if serviceConfig.ConfigMapName != "" {
 			container.EnvFrom = append(container.EnvFrom, corev1.EnvFromSource{
 				ConfigMapRef: &corev1.ConfigMapEnvSource{
@@ -133,63 +155,91 @@ func (r *ZabbixInstanceReconciler) Reconcile(ctx context.Context, req ctrl.Reque
 		}
 		container.Env = mergeEnv(container.Env, serviceConfig.SecretEnv)
 		if serviceConfig.ConfigHash != "" {
-			dd.Spec.Template.Annotations = map[string]string{configHashAnnotation: serviceConfig.ConfigHash}
+			deployment.Spec.Template.Annotations = map[string]string{configHashAnnotation: serviceConfig.ConfigHash}
 		}
-		log.Info("Reconciling deployment", "deploymentType", desiredDeployments[i].Name)
+		// Inherit the instance labels so that resources are discovered by ArgoCD and other tools,
+		// together with the common labels from ZabbixGlobal. The selector labels always win.
+		labels := r.resourceLabels(&zabbixInstance, component)
+		deployment.Labels = labels
+		deployment.Spec.Template.Labels = labels
 
-		if d == nil {
-			log.Info("Deployment not found, creating a new one", "deploymentType", desiredDeployments[i].Name)
-			d = &appsv1.Deployment{}
-			d.Name = dd.Name
-			d.Namespace = dd.Namespace
+		if err := r.apply(ctx, &zabbixInstance, deployment); err != nil {
+			return ctrl.Result{}, fmt.Errorf("reconcile %s Deployment: %w", component, err)
 		}
-		// The method makes the object state match desired state
-		_, err := controllerutil.CreateOrUpdate(
-			ctx,
-			r.Client,
-			d,
-			func() error {
-				selector := dd.Spec.Selector.DeepCopy()
-				if d.Spec.Selector != nil {
-					selector = d.Spec.Selector.DeepCopy()
-				}
-				d.Name = dd.Name
-				d.Namespace = dd.Namespace
-				d.Spec = dd.Spec
-				d.Spec.Selector = selector
-
-				// We need to inherit labels from cr to ensure resources are discovered by ArgoCD and other tools.
-				// We also need to inherit common labels from ZabbixGlobal.
-				labels := maps.Clone(zabbixInstance.Labels)
-				if labels == nil {
-					labels = make(map[string]string)
-				}
-				maps.Copy(labels, d.Labels)
-				if zabbixInstance.Spec.ZabbixGlobal != nil {
-					maps.Copy(labels, zabbixInstance.Spec.ZabbixGlobal.CommonLabels)
-				}
-				maps.Copy(labels, dd.Labels)
-				maps.Copy(labels, selector.MatchLabels)
-				d.Labels = labels
-				d.Spec.Template.Labels = labels
-
-				return controllerutil.SetControllerReference(&zabbixInstance, d, r.Scheme)
-			},
-		)
-		if err != nil {
-			return ctrl.Result{}, err
-		}
-		log.Info("Deployment reconciled", "deploymentType", desiredDeployments[i].Name)
 	}
 
-	if deployments[1] == nil || deployments[1].Status.AvailableReplicas < 1 {
+	webAvailable, err := r.deploymentAvailable(ctx, &zabbixInstance, componentWeb)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	if !webAvailable {
+		if err := r.setReadyCondition(ctx, &zabbixInstance, metav1.ConditionFalse,
+			"WebDeploymentUnavailable", "Waiting for the Zabbix web Deployment to become available"); err != nil {
+			return ctrl.Result{}, err
+		}
 		return ctrl.Result{RequeueAfter: 10 * time.Second}, nil
 	}
 	if err := r.initializeOperatorUser(ctx, &zabbixInstance, operatorSecret); err != nil {
+		statusErr := r.setReadyCondition(ctx, &zabbixInstance, metav1.ConditionFalse,
+			"OperatorBootstrapFailed", "Zabbix API readiness or operator credential verification failed; see controller logs")
+		return ctrl.Result{}, errors.Join(err, statusErr)
+	}
+	if err := r.setReadyCondition(ctx, &zabbixInstance, metav1.ConditionTrue,
+		"OperatorAPIReady", "Zabbix API is reachable and operator credentials are verified"); err != nil {
 		return ctrl.Result{}, err
 	}
 
-	return ctrl.Result{}, nil
+	resync, err := r.reconcileAuthentication(ctx, &zabbixInstance)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+
+	return ctrl.Result{RequeueAfter: zabbixsync.Jitter(resync, r.ResyncJitter)}, nil
+}
+
+func (r *ZabbixInstanceReconciler) setReadyCondition(
+	ctx context.Context, instance *zabbixv1.ZabbixInstance, status metav1.ConditionStatus, reason, message string,
+) error {
+	return r.patchInstanceConditions(ctx, instance, func(conditions *[]metav1.Condition) {
+		meta.SetStatusCondition(conditions, metav1.Condition{
+			Type:               "Ready",
+			Status:             status,
+			ObservedGeneration: instance.Generation,
+			Reason:             reason,
+			Message:            message,
+		})
+	})
+}
+
+func (r *ZabbixInstanceReconciler) patchInstanceConditions(
+	ctx context.Context, instance *zabbixv1.ZabbixInstance, update func(*[]metav1.Condition),
+) error {
+	base := instance.DeepCopy()
+	update(&instance.Status.Conditions)
+	if slices.Equal(base.Status.Conditions, instance.Status.Conditions) {
+		return nil
+	}
+	// No optimistic lock: this controller is the only writer of status.conditions, so a plain
+	// merge patch is safe and avoids conflicts caused by a stale informer cache.
+	if err := r.Status().Patch(ctx, instance, client.MergeFrom(base)); err != nil {
+		return fmt.Errorf("update ZabbixInstance status: %w", err)
+	}
+	return nil
+}
+
+// deploymentAvailable reports whether the Deployment of a component has an available replica.
+// Status changes of owned Deployments trigger a new reconcile.
+func (r *ZabbixInstanceReconciler) deploymentAvailable(ctx context.Context, z *zabbixv1.ZabbixInstance, component string) (bool, error) {
+	deployment := &appsv1.Deployment{}
+	key := client.ObjectKey{Namespace: z.Namespace, Name: z.Name + "-" + component}
+	if err := r.Get(ctx, key, deployment); err != nil {
+		if apierrors.IsNotFound(err) {
+			// The cache has not observed the applied Deployment yet.
+			return false, nil
+		}
+		return false, fmt.Errorf("get %s Deployment %s: %w", component, key, err)
+	}
+	return deployment.Status.AvailableReplicas > 0, nil
 }
 
 func (r *ZabbixInstanceReconciler) reconcileZabbixServices(ctx context.Context, z *zabbixv1.ZabbixInstance) error {
@@ -198,60 +248,41 @@ func (r *ZabbixInstanceReconciler) reconcileZabbixServices(ctx context.Context, 
 		z.Spec.ZabbixWebServer.Service,
 		z.Spec.ZabbixAgent.Service,
 	}
-	serviceNames := []string{"server", "web", "agent"}
 	ports := []corev1.ServicePort{
 		{Name: "zabbix-trapper", Port: 10051, TargetPort: intstr.FromInt(10051), Protocol: corev1.ProtocolTCP},
 		{Name: "http", Port: 80, TargetPort: intstr.FromInt(8080), Protocol: corev1.ProtocolTCP},
 		{Name: "zabbix-agent", Port: 10050, TargetPort: intstr.FromInt(10050), Protocol: corev1.ProtocolTCP},
 	}
 
-	for i, component := range serviceNames {
+	for i, component := range components {
 		name := z.Name + "-" + component
-		labels := r.resourceLabels(z, component)
-		service := &corev1.Service{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: z.Namespace}}
-		config := serviceConfigs[i]
-		_, err := controllerutil.CreateOrUpdate(ctx, r.Client, service, func() error {
-			service.Labels = labels
-			service.Spec.Type = corev1.ServiceTypeClusterIP
-			service.Spec.Selector = map[string]string{"app.kubernetes.io/name": name}
-			nodePort := int32(0)
-			if len(service.Spec.Ports) > 0 {
-				nodePort = service.Spec.Ports[0].NodePort
+		port := ports[i]
+		service := &corev1.Service{
+			ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: z.Namespace, Labels: r.resourceLabels(z, component)},
+			Spec: corev1.ServiceSpec{
+				Type:     corev1.ServiceTypeClusterIP,
+				Selector: map[string]string{appNameLabel: name},
+			},
+		}
+		// Unset fields (clusterIP, nodePort, ...) are left to the API server; they are allocated once
+		// and kept, because the operator does not own them.
+		if config := serviceConfigs[i]; config != nil {
+			if config.Type != "" {
+				service.Spec.Type = config.Type
 			}
-			service.Spec.Ports = []corev1.ServicePort{ports[i]}
-			service.Spec.ExternalIPs = nil
-			service.Spec.LoadBalancerIP = ""
-			service.Spec.LoadBalancerSourceRanges = nil
-			service.Spec.LoadBalancerClass = nil
-			service.Annotations = nil
-			serviceType := corev1.ServiceTypeClusterIP
-			if config != nil {
-				if config.Type != "" {
-					serviceType = config.Type
-				}
-				if config.ClusterIP != "" {
-					service.Spec.ClusterIP = config.ClusterIP
-				}
-				service.Spec.ExternalIPs = config.ExternalIPs
-				service.Spec.LoadBalancerIP = config.LoadBalancerIP
-				service.Spec.LoadBalancerSourceRanges = config.LoadBalancerSourceRanges
-				service.Spec.LoadBalancerClass = config.LoadBalancerClass
-				if config.Port != 0 {
-					service.Spec.Ports[0].Port = config.Port
-				}
-				if config.NodePort != 0 {
-					service.Spec.Ports[0].NodePort = config.NodePort
-				} else if serviceType == corev1.ServiceTypeNodePort || serviceType == corev1.ServiceTypeLoadBalancer {
-					service.Spec.Ports[0].NodePort = nodePort
-				}
-				if config.Annotations != nil {
-					service.Annotations = maps.Clone(config.Annotations)
-				}
+			service.Spec.ClusterIP = config.ClusterIP
+			service.Spec.ExternalIPs = config.ExternalIPs
+			service.Spec.LoadBalancerIP = config.LoadBalancerIP
+			service.Spec.LoadBalancerSourceRanges = config.LoadBalancerSourceRanges
+			service.Spec.LoadBalancerClass = config.LoadBalancerClass
+			if config.Port != 0 {
+				port.Port = config.Port
 			}
-			service.Spec.Type = serviceType
-			return controllerutil.SetControllerReference(z, service, r.Scheme)
-		})
-		if err != nil {
+			port.NodePort = config.NodePort
+			service.Annotations = maps.Clone(config.Annotations)
+		}
+		service.Spec.Ports = []corev1.ServicePort{port}
+		if err := r.apply(ctx, z, service); err != nil {
 			return fmt.Errorf("reconcile %s Service: %w", component, err)
 		}
 	}
@@ -296,9 +327,9 @@ func (r *ZabbixInstanceReconciler) resourceLabels(z *zabbixv1.ZabbixInstance, co
 }
 
 func (r *ZabbixInstanceReconciler) generateDeployments(z *zabbixv1.ZabbixInstance) []*appsv1.Deployment {
-	serverDeployment := r.generateDeployment("server", z.Name, z.Namespace, z.Spec.ZabbixGlobal, &z.Spec.ZabbixServer.ZabbixBase, z.Spec.ZabbixServer.ZabbixImage, "zabbix-server-mysql")
-	webDeployment := r.generateDeployment("web", z.Name, z.Namespace, z.Spec.ZabbixGlobal, &z.Spec.ZabbixWebServer.ZabbixBase, z.Spec.ZabbixWebServer.ZabbixImage, "zabbix-web-nginx-mysql")
-	agentDeployment := r.generateDeployment("agent", z.Name, z.Namespace, z.Spec.ZabbixGlobal, &z.Spec.ZabbixAgent.ZabbixBase, z.Spec.ZabbixAgent.ZabbixImage, "zabbix-agent2")
+	serverDeployment := r.generateDeployment(componentServer, z.Name, z.Namespace, z.Spec.ZabbixGlobal, &z.Spec.ZabbixServer.ZabbixBase, z.Spec.ZabbixServer.ZabbixImage, "zabbix-server-mysql")
+	webDeployment := r.generateDeployment(componentWeb, z.Name, z.Namespace, z.Spec.ZabbixGlobal, &z.Spec.ZabbixWebServer.ZabbixBase, z.Spec.ZabbixWebServer.ZabbixImage, "zabbix-web-nginx-mysql")
+	agentDeployment := r.generateDeployment(componentAgent, z.Name, z.Namespace, z.Spec.ZabbixGlobal, &z.Spec.ZabbixAgent.ZabbixBase, z.Spec.ZabbixAgent.ZabbixImage, "zabbix-agent2")
 	return []*appsv1.Deployment{serverDeployment, webDeployment, agentDeployment}
 }
 
@@ -306,11 +337,11 @@ func (r *ZabbixInstanceReconciler) generateDeployment(deploymentType string, nam
 	image = defaultZabbixImage(image, defaultImageName)
 	var port corev1.ContainerPort
 	switch deploymentType {
-	case "server":
+	case componentServer:
 		port = corev1.ContainerPort{Name: "zabbix-trapper", ContainerPort: 10051, Protocol: corev1.ProtocolTCP}
-	case "web":
+	case componentWeb:
 		port = corev1.ContainerPort{Name: "http", ContainerPort: 8080, Protocol: corev1.ProtocolTCP}
-	case "agent":
+	case componentAgent:
 		port = corev1.ContainerPort{Name: "zabbix-agent", ContainerPort: 10050, Protocol: corev1.ProtocolTCP}
 	}
 	livenessProbe := z.LivenessProbe
@@ -332,10 +363,10 @@ func (r *ZabbixInstanceReconciler) generateDeployment(deploymentType string, nam
 			Labels:    r.getLabels(deploymentType, name),
 		},
 		Spec: appsv1.DeploymentSpec{
-			Replicas: &[]int32{1}[0],
+			Replicas: new(int32(1)),
 			Selector: &metav1.LabelSelector{
 				MatchLabels: map[string]string{
-					"app.kubernetes.io/name": name + "-" + deploymentType,
+					appNameLabel: name + "-" + deploymentType,
 				},
 			},
 			Template: corev1.PodTemplateSpec{
@@ -370,17 +401,17 @@ func (r *ZabbixInstanceReconciler) generateDeployment(deploymentType string, nam
 func zabbixProbe(deploymentType string) *corev1.Probe {
 	probe := &corev1.Probe{}
 	switch deploymentType {
-	case "web":
-		probe.ProbeHandler.HTTPGet = &corev1.HTTPGetAction{
+	case componentWeb:
+		probe.HTTPGet = &corev1.HTTPGetAction{
 			Path: "/",
 			Port: intstr.FromInt(8080),
 		}
 	default:
 		port := int32(10051)
-		if deploymentType == "agent" {
+		if deploymentType == componentAgent {
 			port = 10050
 		}
-		probe.ProbeHandler.TCPSocket = &corev1.TCPSocketAction{Port: intstr.FromInt32(port)}
+		probe.TCPSocket = &corev1.TCPSocketAction{Port: intstr.FromInt32(port)}
 	}
 	return probe
 }
@@ -428,7 +459,7 @@ func (r *ZabbixInstanceReconciler) getImage(g *zabbixv1.ZabbixGlobal, image *zab
 
 func (r *ZabbixInstanceReconciler) getLabels(deploymentType string, name string) map[string]string {
 	return map[string]string{
-		"app.kubernetes.io/name":       name + "-" + deploymentType,
+		appNameLabel:                   name + "-" + deploymentType,
 		"app.kubernetes.io/instance":   name + "-" + deploymentType,
 		"app.kubernetes.io/component":  deploymentType,
 		"app.kubernetes.io/managed-by": "zabbix-operator",
@@ -436,47 +467,42 @@ func (r *ZabbixInstanceReconciler) getLabels(deploymentType string, name string)
 	}
 }
 
-func (r *ZabbixInstanceReconciler) getDeployments(ctx context.Context, z *zabbixv1.ZabbixInstance) ([]*appsv1.Deployment, error) {
-	serverDeployment, err := r.getDeployment(ctx, "server", z)
-	if err != nil {
-		return nil, err
-	}
-	webDeployment, err := r.getDeployment(ctx, "web", z)
-	if err != nil {
-		return nil, err
-	}
-	agentDeployment, err := r.getDeployment(ctx, "agent", z)
-	if err != nil {
-		return nil, err
-	}
-	return []*appsv1.Deployment{serverDeployment, webDeployment, agentDeployment}, nil
-}
-
-func (r *ZabbixInstanceReconciler) getDeployment(ctx context.Context, deploymentType string, z *zabbixv1.ZabbixInstance) (*appsv1.Deployment, error) {
-	var deployment appsv1.Deployment
-	namespacedName := client.ObjectKey{
-		Name:      z.Name + "-" + deploymentType,
-		Namespace: z.Namespace,
-	}
-	if err := r.Get(ctx, namespacedName, &deployment); err != nil {
-		if apierrors.IsNotFound(err) {
-			return nil, nil
-		}
-		// Error reading the object - requeue the request.
-		return nil, fmt.Errorf("failed to get deployment: %v", map[string]interface{}{"deploymentType": deploymentType, "name": z.Name, "namespace": z.Namespace, "error": err})
-	}
-	return &deployment, nil
-}
-
 // SetupWithManager sets up the controller with the Manager.
 func (r *ZabbixInstanceReconciler) SetupWithManager(mgr ctrl.Manager) error {
+	if err := mgr.GetFieldIndexer().IndexField(context.Background(), &zabbixv1.ZabbixInstance{},
+		deprovisionedUserGroupRefIndex, func(obj client.Object) []string {
+			authentication := obj.(*zabbixv1.ZabbixInstance).Spec.Authentication
+			if authentication == nil || authentication.DeprovisionedUserGroupRef == nil {
+				return nil
+			}
+			return []string{authentication.DeprovisionedUserGroupRef.Name}
+		}); err != nil {
+		return err
+	}
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&zabbixv1.ZabbixInstance{}).
 		Named("zabbixinstance").
 		Watches(&corev1.ConfigMap{}, handler.EnqueueRequestsFromMapFunc(r.mapOperatorConfigToInstances)).
 		Watches(&corev1.Secret{}, handler.EnqueueRequestsFromMapFunc(r.mapSecretToInstances)).
+		Watches(&zabbixv1.ZabbixUserGroup{}, handler.EnqueueRequestsFromMapFunc(r.mapUserGroupToInstances)).
 		Owns(&appsv1.Deployment{}).
 		Owns(&appsv1.StatefulSet{}).
 		Owns(&corev1.Service{}).
+		Owns(&networkingv1.Ingress{}).
 		Complete(r)
+}
+
+// mapUserGroupToInstances enqueues the ZabbixInstances that move deprovisioned users to a
+// ZabbixUserGroup.
+func (r *ZabbixInstanceReconciler) mapUserGroupToInstances(ctx context.Context, obj client.Object) []reconcile.Request {
+	var instances zabbixv1.ZabbixInstanceList
+	if err := r.List(ctx, &instances, client.MatchingFields{deprovisionedUserGroupRefIndex: obj.GetName()}); err != nil {
+		logf.FromContext(ctx).Error(err, "Failed to list ZabbixInstances", "zabbixUserGroup", obj.GetName())
+		return nil
+	}
+	requests := make([]reconcile.Request, 0, len(instances.Items))
+	for _, instance := range instances.Items {
+		requests = append(requests, reconcile.Request{NamespacedName: client.ObjectKeyFromObject(&instance)})
+	}
+	return requests
 }

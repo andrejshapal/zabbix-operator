@@ -8,6 +8,13 @@ cmd/main.go                    Manager entry (registers controllers/webhooks)
 api/<version>/*_types.go       CRD schemas (+kubebuilder markers)
 api/<version>/zz_generated.*   Auto-generated (DO NOT EDIT)
 internal/controller/<kind>/*   Resource-specific reconciliation logic and tests
+internal/controller/zabbixsync/*  Shared target reconciliation, instance indexes, scheduling, status and group handling for cluster-scoped resources
+internal/controller/zabbixexport/*  configuration.import/export helpers and checksum drift detection shared by ZabbixTemplate and ZabbixHost
+internal/controller/zabbixmacro/*  User macro parsing, value resolution and comparison shared by global and host macros
+internal/controller/zabbixinstance/*  ZabbixInstance components, operator user bootstrap and authentication settings (authentication.update)
+internal/controller/zabbixobject/*  Generic create/get/update/delete reconciliation, reference resolution and spec comparison shared by ZabbixRole, ZabbixUserGroup, ZabbixMediaType, ZabbixUser, ZabbixScript and ZabbixAction; also runs their CRD validation envtest suite
+internal/controller/zabbixobject/fakezabbix/*  In-memory Zabbix API and fake Kubernetes client helpers for controller unit tests
+internal/zabbixapi/*           Shared API transport, request metrics, error classification and operator credentials
 internal/webhook/*             Validation/defaulting (if present)
 config/crd/bases/*             Generated CRDs (DO NOT EDIT)
 config/rbac/role.yaml          Generated RBAC (DO NOT EDIT)
