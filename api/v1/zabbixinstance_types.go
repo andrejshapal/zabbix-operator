@@ -161,6 +161,33 @@ type ZabbixInstanceStatus struct {
 	// +listMapKey=type
 	// +optional
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
+
+	// LDAPUserDirectories are the LDAP user directories managed by the operator. User directories
+	// removed from spec.authentication.ldap.userDirectories are deleted from Zabbix.
+	// +listType=map
+	// +listMapKey=name
+	// +optional
+	LDAPUserDirectories []ZabbixUserDirectoryStatus `json:"ldapUserDirectories,omitempty"`
+
+	// SAMLUserDirectory is the SAML user directory managed by the operator.
+	// +optional
+	SAMLUserDirectory *ZabbixUserDirectoryStatus `json:"samlUserDirectory,omitempty"`
+}
+
+// ZabbixUserDirectoryStatus is the state of a user directory managed by the operator.
+type ZabbixUserDirectoryStatus struct {
+	// Name is the name of the user directory.
+	// +required
+	Name string `json:"name"`
+
+	// UserDirectoryID is the Zabbix ID of the user directory.
+	// +optional
+	UserDirectoryID string `json:"userDirectoryID,omitempty"`
+
+	// SecretChecksum is the keyed checksum of the write-only values last written to Zabbix,
+	// e.g. the bind password. It never contains the values.
+	// +optional
+	SecretChecksum string `json:"secretChecksum,omitempty"`
 }
 
 // +kubebuilder:object:root=true

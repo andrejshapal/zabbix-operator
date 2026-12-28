@@ -60,6 +60,13 @@ func instancePredicate() predicate.Funcs {
 		if lifecycleChanged(old, current) || !maps.Equal(old.Labels, current.Labels) {
 			return true
 		}
+		// User groups refer to LDAP user directories by name.
+		if !slices.EqualFunc(old.Status.LDAPUserDirectories, current.Status.LDAPUserDirectories,
+			func(a, b zabbixv1.ZabbixUserDirectoryStatus) bool {
+				return a.Name == b.Name && a.UserDirectoryID == b.UserDirectoryID
+			}) {
+			return true
+		}
 		for _, name := range []string{"Available", "Ready"} {
 			a := meta.FindStatusCondition(old.Status.Conditions, name)
 			b := meta.FindStatusCondition(current.Status.Conditions, name)

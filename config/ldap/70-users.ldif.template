@@ -1,0 +1,12 @@
+dn: ou=users,dc=zabbix,dc=local
+objectClass: organizationalUnit
+ou: users
+
+dn: uid=test,ou=users,dc=zabbix,dc=local
+objectClass: inetOrgPerson
+uid: test
+cn: Test User
+sn: Test
+givenName: Test
+mail: test@zabbix.local
+userPassword: ${OPENLDAP_BOOTSTRAP_TEST_USER_PASSWORD}

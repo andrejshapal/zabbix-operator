@@ -18,9 +18,16 @@ package zabbixusergroup
 
 import (
 	"context"
+	"fmt"
 
 	zabbixv1 "github.com/andrejshapal/zabbix-operator/api/v1"
 	"github.com/andrejshapal/zabbix-operator/internal/controller/zabbixobject"
+	"github.com/andrejshapal/zabbix-operator/internal/controller/zabbixsync"
+)
+
+const (
+	userDirectoryIDField     = "userdirectoryid"
+	userDirectoryIDPTypeLDAP = 1
 )
 
 var kind = zabbixobject.Kind{
@@ -76,17 +83,49 @@ func desired(ctx context.Context, c *zabbixobject.Context, group *zabbixv1.Zabbi
 		}
 		tagFilters = append(tagFilters, zabbixobject.Object{"groupid": id, "tag": filter.Tag, zabbixobject.ValueProperty: filter.Value})
 	}
-	return &zabbixobject.Desired{
-		Name: spec.Name,
-		Params: zabbixobject.Object{
-			zabbixobject.NameProperty: spec.Name,
-			"debug_mode":              zabbixobject.Flag(spec.DebugMode),
-			"gui_access":              guiAccess[zabbixobject.Or(spec.GUIAccess, "SystemDefault")],
-			"users_status":            zabbixobject.Status(spec.Status, zabbixv1.ZabbixAccessEnabled),
-			"mfa_status":              zabbixobject.Access(spec.MFA, zabbixv1.ZabbixAccessDisabled),
-			"hostgroup_rights":        hostGroupRights,
-			"templategroup_rights":    templateGroupRights,
-			"tag_filters":             tagFilters,
-		},
-	}, nil
+	params := zabbixobject.Object{
+		zabbixobject.NameProperty: spec.Name,
+		"debug_mode":              zabbixobject.Flag(spec.DebugMode),
+		"gui_access":              guiAccess[zabbixobject.Or(spec.GUIAccess, "SystemDefault")],
+		"users_status":            zabbixobject.Status(spec.Status, zabbixv1.ZabbixAccessEnabled),
+		"mfa_status":              zabbixobject.Access(spec.MFA, zabbixv1.ZabbixAccessDisabled),
+		"hostgroup_rights":        hostGroupRights,
+		"templategroup_rights":    templateGroupRights,
+		"tag_filters":             tagFilters,
+	}
+	// Zabbix only accepts a user directory for groups that may authenticate with LDAP.
+	if access := zabbixobject.Or(spec.GUIAccess, "SystemDefault"); access == "LDAP" {
+		id, err := userDirectoryID(ctx, c, spec.UserDirectoryName)
+		if err != nil {
+			return nil, err
+		}
+		params["userdirectoryid"] = id
+	}
+	return &zabbixobject.Desired{Name: spec.Name, Params: params}, nil
+}
+
+// userDirectoryID returns the ID of the LDAP user directory with the given name, or "0" for the
+// default user directory when the name is empty. A missing user directory is reported as a
+// DependencyError; a change of the user directories managed by the instance triggers a new
+// reconcile.
+func userDirectoryID(ctx context.Context, c *zabbixobject.Context, name string) (string, error) {
+	if name == "" {
+		return "0", nil
+	}
+	var directories []zabbixobject.Object
+	if err := c.Caller.Call(ctx, "userdirectory.get", map[string]any{
+		zabbixobject.OutputProperty: []string{userDirectoryIDField, zabbixobject.NameProperty},
+		"filter":                    map[string]any{zabbixobject.NameProperty: []string{name}, "idp_type": userDirectoryIDPTypeLDAP},
+	}, &directories); err != nil {
+		return "", fmt.Errorf("get Zabbix user directory %q: %w", name, err)
+	}
+	switch len(directories) {
+	case 0:
+		return "", zabbixsync.NewDependencyError("LDAP user directory %q does not exist in ZabbixInstance %s/%s",
+			name, c.Resolver.Instance.Namespace, c.Resolver.Instance.Name)
+	case 1:
+		return zabbixobject.String(directories[0][userDirectoryIDField]), nil
+	default:
+		return "", fmt.Errorf("found %d LDAP user directories named %q, expected one", len(directories), name)
+	}
 }

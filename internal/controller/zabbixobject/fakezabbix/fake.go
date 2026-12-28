@@ -52,6 +52,8 @@ type Server struct {
 type kind struct {
 	zabbixobject.Kind
 	writeOnly []string
+	// filterFields are the properties accepted by filter; nil accepts all.
+	filterFields []string
 }
 
 // NewServer returns an empty server.
@@ -68,6 +70,15 @@ func NewServer() *Server {
 func (s *Server) Register(k zabbixobject.Kind, writeOnly ...string) *Server {
 	s.kinds[k.Method] = kind{Kind: k, writeOnly: writeOnly}
 	s.objects[k.Method] = map[string]zabbixobject.Object{}
+	return s
+}
+
+// FilterFields restricts the properties accepted by the filter parameter of the get method of a
+// registered type, like Zabbix rejects unsupported filter properties as invalid parameters.
+func (s *Server) FilterFields(method string, fields ...string) *Server {
+	k := s.kinds[method]
+	k.filterFields = fields
+	s.kinds[method] = k
 	return s
 }
 
@@ -147,7 +158,15 @@ func (s *Server) call(method string, params any) (any, error) {
 	}
 	switch operation {
 	case "get":
-		return s.get(k, params.(map[string]any)), nil
+		get := params.(map[string]any)
+		if filter, _ := get["filter"].(map[string]any); k.filterFields != nil {
+			for field := range filter {
+				if !slices.Contains(k.filterFields, field) {
+					return nil, fmt.Errorf("invalid parameter \"/filter\": unexpected parameter %q", field)
+				}
+			}
+		}
+		return s.get(k, get), nil
 	case "create":
 		var ids []string
 		for _, object := range params.([]any) {
@@ -181,19 +200,46 @@ func (s *Server) call(method string, params any) (any, error) {
 func (s *Server) get(k kind, params map[string]any) []zabbixobject.Object {
 	ids, filterByID := params[k.IDField+"s"].([]any)
 	filter, _ := params["filter"].(map[string]any)
-	names, filterByName := filter[k.NameField].([]any)
+	search, _ := params["search"].(map[string]any)
 	found := []zabbixobject.Object{}
 	for _, id := range slices.Sorted(maps.Keys(s.objects[k.Method])) {
 		object := s.objects[k.Method][id]
 		if filterByID && !slices.Contains(ids, any(id)) {
 			continue
 		}
-		if filterByName && !slices.Contains(names, object[k.NameField]) {
+		if !matchesFilter(object, filter) || !matchesSearch(object, search) {
 			continue
 		}
 		found = append(found, clone(object))
 	}
 	return found
+}
+
+// matchesFilter reports whether every filtered property of object has one of the filter values,
+// like the filter parameter of Zabbix get methods.
+func matchesFilter(object zabbixobject.Object, filter map[string]any) bool {
+	for key, want := range filter {
+		values, ok := want.([]any)
+		if !ok {
+			values = []any{want}
+		}
+		if !slices.Contains(values, object[key]) {
+			return false
+		}
+	}
+	return true
+}
+
+// matchesSearch reports whether every searched property of object contains the search value,
+// case-insensitively, like the search parameter of Zabbix get methods.
+func matchesSearch(object zabbixobject.Object, search map[string]any) bool {
+	for key, want := range search {
+		if !strings.Contains(strings.ToLower(zabbixobject.String(object[key])),
+			strings.ToLower(zabbixobject.String(want))) {
+			return false
+		}
+	}
+	return true
 }
 
 func (s *Server) store(method string, object map[string]any) string {

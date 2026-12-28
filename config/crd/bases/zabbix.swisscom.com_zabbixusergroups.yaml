@@ -137,6 +137,10 @@ spec:
                   type: object
                 maxItems: 1024
                 type: array
+              userDirectoryName:
+                maxLength: 128
+                minLength: 1
+                type: string
               zabbixInstanceSelector:
                 properties:
                   matchExpressions:
@@ -167,6 +171,9 @@ spec:
             - name
             - zabbixInstanceSelector
             type: object
+            x-kubernetes-validations:
+            - message: userDirectoryName requires guiAccess LDAP
+              rule: '!has(self.userDirectoryName) || self.guiAccess == ''LDAP'''
           status:
             properties:
               conditions:

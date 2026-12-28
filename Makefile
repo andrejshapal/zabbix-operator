@@ -150,6 +150,10 @@ deploy: manifests kustomize ## Deploy controller to the K8s cluster specified in
 	cd config/manager && "$(KUSTOMIZE)" edit set image controller=${IMG}
 	"$(KUSTOMIZE)" build config/default | "$(KUBECTL)" apply -f -
 
+.PHONY: deploy-ldap
+deploy-ldap:
+	"$(KUSTOMIZE)" build config/ldap | "$(KUBECTL)" apply -f -
+
 .PHONY: undeploy
 undeploy: kustomize ## Undeploy controller from the K8s cluster specified in ~/.kube/config. Call with ignore-not-found=true to ignore resource not found errors during deletion.
 	"$(KUSTOMIZE)" build config/default | "$(KUBECTL)" delete --ignore-not-found=$(ignore-not-found) -f -
@@ -277,7 +281,7 @@ endif
 
 # Prepare environment for e2e tests
 .PHONY: prepare-e2e
-prepare-e2e: start-kind deploy docker-build load-kind
+prepare-e2e: start-kind deploy deploy-ldap docker-build load-kind
 	@mkdir -p ./.testresults/
 
 .PHONY: test-e2e

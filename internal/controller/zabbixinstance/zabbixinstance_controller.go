@@ -21,13 +21,13 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"slices"
 	"strconv"
 	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
+	"k8s.io/apimachinery/pkg/api/equality"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -78,7 +78,7 @@ type ZabbixInstanceReconciler struct {
 // +kubebuilder:rbac:groups=apps,resources=statefulsets,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups="",resources=configmaps;services;secrets,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=networking.k8s.io,resources=ingresses,verbs=get;list;watch;create;update;patch;delete
-// +kubebuilder:rbac:groups=zabbix.swisscom.com,resources=zabbixusergroups,verbs=get;list;watch
+// +kubebuilder:rbac:groups=zabbix.swisscom.com,resources=zabbixusergroups;zabbixroles;zabbixmediatypes,verbs=get;list;watch
 
 func (r *ZabbixInstanceReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	log := logf.FromContext(ctx)
@@ -214,13 +214,21 @@ func (r *ZabbixInstanceReconciler) setReadyCondition(
 func (r *ZabbixInstanceReconciler) patchInstanceConditions(
 	ctx context.Context, instance *zabbixv1.ZabbixInstance, update func(*[]metav1.Condition),
 ) error {
+	return r.patchInstanceStatus(ctx, instance, func(status *zabbixv1.ZabbixInstanceStatus) {
+		update(&status.Conditions)
+	})
+}
+
+func (r *ZabbixInstanceReconciler) patchInstanceStatus(
+	ctx context.Context, instance *zabbixv1.ZabbixInstance, update func(*zabbixv1.ZabbixInstanceStatus),
+) error {
 	base := instance.DeepCopy()
-	update(&instance.Status.Conditions)
-	if slices.Equal(base.Status.Conditions, instance.Status.Conditions) {
+	update(&instance.Status)
+	if equality.Semantic.DeepEqual(base.Status, instance.Status) {
 		return nil
 	}
-	// No optimistic lock: this controller is the only writer of status.conditions, so a plain
-	// merge patch is safe and avoids conflicts caused by a stale informer cache.
+	// No optimistic lock: this controller is the only writer of the status, so a plain merge
+	// patch is safe and avoids conflicts caused by a stale informer cache.
 	if err := r.Status().Patch(ctx, instance, client.MergeFrom(base)); err != nil {
 		return fmt.Errorf("update ZabbixInstance status: %w", err)
 	}
@@ -470,12 +478,8 @@ func (r *ZabbixInstanceReconciler) getLabels(deploymentType string, name string)
 // SetupWithManager sets up the controller with the Manager.
 func (r *ZabbixInstanceReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	if err := mgr.GetFieldIndexer().IndexField(context.Background(), &zabbixv1.ZabbixInstance{},
-		deprovisionedUserGroupRefIndex, func(obj client.Object) []string {
-			authentication := obj.(*zabbixv1.ZabbixInstance).Spec.Authentication
-			if authentication == nil || authentication.DeprovisionedUserGroupRef == nil {
-				return nil
-			}
-			return []string{authentication.DeprovisionedUserGroupRef.Name}
+		authenticationReferenceIndex, func(obj client.Object) []string {
+			return authenticationReferences(obj.(*zabbixv1.ZabbixInstance).Spec.Authentication)
 		}); err != nil {
 		return err
 	}
@@ -484,7 +488,9 @@ func (r *ZabbixInstanceReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Named("zabbixinstance").
 		Watches(&corev1.ConfigMap{}, handler.EnqueueRequestsFromMapFunc(r.mapOperatorConfigToInstances)).
 		Watches(&corev1.Secret{}, handler.EnqueueRequestsFromMapFunc(r.mapSecretToInstances)).
-		Watches(&zabbixv1.ZabbixUserGroup{}, handler.EnqueueRequestsFromMapFunc(r.mapUserGroupToInstances)).
+		Watches(&zabbixv1.ZabbixUserGroup{}, handler.EnqueueRequestsFromMapFunc(r.mapReferenceToInstances("ZabbixUserGroup"))).
+		Watches(&zabbixv1.ZabbixRole{}, handler.EnqueueRequestsFromMapFunc(r.mapReferenceToInstances("ZabbixRole"))).
+		Watches(&zabbixv1.ZabbixMediaType{}, handler.EnqueueRequestsFromMapFunc(r.mapReferenceToInstances("ZabbixMediaType"))).
 		Owns(&appsv1.Deployment{}).
 		Owns(&appsv1.StatefulSet{}).
 		Owns(&corev1.Service{}).
@@ -492,17 +498,44 @@ func (r *ZabbixInstanceReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Complete(r)
 }
 
-// mapUserGroupToInstances enqueues the ZabbixInstances that move deprovisioned users to a
-// ZabbixUserGroup.
-func (r *ZabbixInstanceReconciler) mapUserGroupToInstances(ctx context.Context, obj client.Object) []reconcile.Request {
-	var instances zabbixv1.ZabbixInstanceList
-	if err := r.List(ctx, &instances, client.MatchingFields{deprovisionedUserGroupRefIndex: obj.GetName()}); err != nil {
-		logf.FromContext(ctx).Error(err, "Failed to list ZabbixInstances", "zabbixUserGroup", obj.GetName())
-		return nil
+// mapReferenceToInstances returns a map function that enqueues the ZabbixInstances whose
+// authentication settings refer to a resource of the given kind.
+func (r *ZabbixInstanceReconciler) mapReferenceToInstances(kind string) handler.MapFunc {
+	return func(ctx context.Context, obj client.Object) []reconcile.Request {
+		var instances zabbixv1.ZabbixInstanceList
+		if err := r.List(ctx, &instances, client.MatchingFields{
+			authenticationReferenceIndex: authenticationReference(kind, obj.GetName()),
+		}); err != nil {
+			logf.FromContext(ctx).Error(err, "Failed to list ZabbixInstances", "kind", kind, "name", obj.GetName())
+			return nil
+		}
+		requests := make([]reconcile.Request, 0, len(instances.Items))
+		for _, instance := range instances.Items {
+			requests = append(requests, reconcile.Request{NamespacedName: client.ObjectKeyFromObject(&instance)})
+		}
+		if kind == "ZabbixUserGroup" {
+			group := obj.(*zabbixv1.ZabbixUserGroup)
+			for _, target := range group.Status.Targets {
+				status := target.GetTargetStatus()
+				if status.Name != "" && status.Namespace != "" {
+					requests = append(requests, reconcile.Request{NamespacedName: client.ObjectKey{
+						Namespace: status.Namespace, Name: status.Name,
+					}})
+				}
+			}
+			if name := group.Spec.UserDirectoryName; name != "" {
+				var referencingInstances zabbixv1.ZabbixInstanceList
+				if err := r.List(ctx, &referencingInstances, client.MatchingFields{
+					authenticationReferenceIndex: authenticationReference("LDAPUserDirectory", name),
+				}); err != nil {
+					logf.FromContext(ctx).Error(err, "Failed to list ZabbixInstances for LDAP user directory", "name", name)
+					return requests
+				}
+				for _, instance := range referencingInstances.Items {
+					requests = append(requests, reconcile.Request{NamespacedName: client.ObjectKeyFromObject(&instance)})
+				}
+			}
+		}
+		return requests
 	}
-	requests := make([]reconcile.Request, 0, len(instances.Items))
-	for _, instance := range instances.Items {
-		requests = append(requests, reconcile.Request{NamespacedName: client.ObjectKeyFromObject(&instance)})
-	}
-	return requests
 }

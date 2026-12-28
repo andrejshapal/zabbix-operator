@@ -25,6 +25,13 @@ import (
 // +kubebuilder:validation:Enum=SystemDefault;Internal;LDAP;Disabled
 type ZabbixGUIAccess string
 
+const (
+	ZabbixGUIAccessSystemDefault ZabbixGUIAccess = "SystemDefault"
+	ZabbixGUIAccessInternal      ZabbixGUIAccess = "Internal"
+	ZabbixGUIAccessLDAP          ZabbixGUIAccess = "LDAP"
+	ZabbixGUIAccessDisabled      ZabbixGUIAccess = "Disabled"
+)
+
 // ZabbixPermission is the access of a user group to a host group or template group.
 // +kubebuilder:validation:Enum=Deny;Read;ReadWrite
 type ZabbixPermission string
@@ -77,9 +84,9 @@ type ZabbixTagFilter struct {
 }
 
 // ZabbixUserGroupSpec defines the desired state of a Zabbix user group. Group membership is
-// managed by ZabbixUser resources. Multi-factor authentication methods and user directories are
-// not supported: groups use the default method when MFA is enabled and the default user
-// directory when guiAccess is LDAP.
+// managed by ZabbixUser resources. Multi-factor authentication methods are not supported: groups
+// use the default method when MFA is enabled.
+// +kubebuilder:validation:XValidation:rule="!has(self.userDirectoryName) || self.guiAccess == 'LDAP'",message="userDirectoryName requires guiAccess LDAP"
 type ZabbixUserGroupSpec struct {
 	ZabbixSyncSpec `json:",inline"`
 
@@ -97,6 +104,14 @@ type ZabbixUserGroupSpec struct {
 	// +kubebuilder:default=SystemDefault
 	// +optional
 	GUIAccess ZabbixGUIAccess `json:"guiAccess,omitempty"`
+
+	// UserDirectoryName is the name of the LDAP user directory in Zabbix that authenticates the
+	// users of the group, e.g. one of spec.authentication.ldap.userDirectories of the instance.
+	// The default LDAP user directory is used when it is empty. This field requires guiAccess LDAP.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=128
+	// +optional
+	UserDirectoryName string `json:"userDirectoryName,omitempty"`
 
 	// Status enables or disables the users of the group.
 	// +kubebuilder:default=Enabled

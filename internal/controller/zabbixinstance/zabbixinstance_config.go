@@ -22,6 +22,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"slices"
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -349,6 +350,9 @@ func (r *ZabbixInstanceReconciler) mapSecretToInstances(ctx context.Context, obj
 }
 
 func instanceReferencesSecret(instance *zabbixv1.ZabbixInstance, name string) bool {
+	if slices.Contains(userDirectorySecretNames(instance), name) {
+		return true
+	}
 	var bases []*zabbixv1.ZabbixBase
 	if instance.Spec.ZabbixServer != nil {
 		bases = append(bases, &instance.Spec.ZabbixServer.ZabbixBase)

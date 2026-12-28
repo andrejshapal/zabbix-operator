@@ -25,6 +25,11 @@ import (
 	zabbixv1 "github.com/andrejshapal/zabbix-operator/api/v1"
 )
 
+const (
+	testIngressHost = "zabbix.example.com"
+	testWebName     = "zabbix-web"
+)
+
 func ingressTestInstance(ingress *zabbixv1.ZabbixIngress) *zabbixv1.ZabbixInstance {
 	return &zabbixv1.ZabbixInstance{
 		ObjectMeta: metav1.ObjectMeta{Name: "zabbix", Namespace: "monitoring"},
@@ -37,7 +42,7 @@ func ingressTestInstance(ingress *zabbixv1.ZabbixIngress) *zabbixv1.ZabbixInstan
 func TestWebIngressSpecDisabled(t *testing.T) {
 	for name, ingress := range map[string]*zabbixv1.ZabbixIngress{
 		"nil":      nil,
-		"disabled": {Enabled: false, Hosts: []zabbixv1.ZabbixIngressHost{{Host: "zabbix.example.com"}}},
+		"disabled": {Enabled: false, Hosts: []zabbixv1.ZabbixIngressHost{{Host: testIngressHost}}},
 	} {
 		if webIngressSpec(ingressTestInstance(ingress)) != nil {
 			t.Errorf("%s: expected no ingress", name)
@@ -54,9 +59,9 @@ func TestGenerateWebIngressDefaults(t *testing.T) {
 		Enabled:          true,
 		IngressClassName: &className,
 		Annotations:      map[string]string{"a": "b"},
-		TLS:              []networkingv1.IngressTLS{{Hosts: []string{"zabbix.example.com"}, SecretName: "tls"}},
+		TLS:              []networkingv1.IngressTLS{{Hosts: []string{testIngressHost}, SecretName: "tls"}},
 		Hosts: []zabbixv1.ZabbixIngressHost{
-			{Host: "zabbix.example.com"},
+			{Host: testIngressHost},
 			{Paths: []networkingv1.HTTPIngressPath{{Path: "/zabbix"}}},
 		},
 	})
@@ -64,7 +69,7 @@ func TestGenerateWebIngressDefaults(t *testing.T) {
 
 	ingress := (&ZabbixInstanceReconciler{}).generateWebIngress(z)
 
-	if ingress.Name != "zabbix-web" || ingress.Namespace != "monitoring" {
+	if ingress.Name != testWebName || ingress.Namespace != "monitoring" {
 		t.Fatalf("unexpected ingress key %s/%s", ingress.Namespace, ingress.Name)
 	}
 	if ingress.Spec.IngressClassName == nil || *ingress.Spec.IngressClassName != className {
@@ -76,7 +81,7 @@ func TestGenerateWebIngressDefaults(t *testing.T) {
 	if len(ingress.Spec.TLS) != 1 || ingress.Spec.TLS[0].SecretName != "tls" {
 		t.Errorf("unexpected TLS: %v", ingress.Spec.TLS)
 	}
-	if ingress.Labels[appNameLabel] != "zabbix-web" {
+	if ingress.Labels[appNameLabel] != testWebName {
 		t.Errorf("unexpected labels: %v", ingress.Labels)
 	}
 	if len(ingress.Spec.Rules) != 2 {
@@ -95,12 +100,12 @@ func TestGenerateWebIngressDefaults(t *testing.T) {
 		if path.PathType == nil || *path.PathType != networkingv1.PathTypePrefix {
 			t.Errorf("rule %d: path type not defaulted to Prefix", i)
 		}
-		if path.Backend.Service == nil || path.Backend.Service.Name != "zabbix-web" ||
+		if path.Backend.Service == nil || path.Backend.Service.Name != testWebName ||
 			path.Backend.Service.Port.Number != 8080 {
 			t.Errorf("rule %d: unexpected backend %+v", i, path.Backend)
 		}
 	}
-	if ingress.Spec.Rules[0].Host != "zabbix.example.com" {
+	if ingress.Spec.Rules[0].Host != testIngressHost {
 		t.Errorf("unexpected host %q", ingress.Spec.Rules[0].Host)
 	}
 }

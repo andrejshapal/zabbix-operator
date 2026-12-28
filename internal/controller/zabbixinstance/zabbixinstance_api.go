@@ -38,6 +38,8 @@ const (
 	zabbixAdminDefaultPass  = "zabbix"
 	zabbixOperatorUsername  = "zabbix-operator"
 	zabbixOperatorTokenName = "zabbix-operator"
+	roleIDField             = "roleid"
+	userGroupIDField        = "usrgrpid"
 )
 
 type zabbixAPICaller interface {
@@ -174,10 +176,10 @@ const passwordPolicySuffix = "Aa1!"
 func ensureOperatorUser(ctx context.Context, api *gozabbix.Client, username string) (string, error) {
 	adminUsers, err := api.User().Get(ctx, gozabbix.UserGetParams{
 		GetParams: gozabbix.GetParams{
-			Output: []string{operatorUserIDField, "roleid"},
+			Output: []string{operatorUserIDField, roleIDField},
 			Filter: map[string]any{"username": []string{zabbixAdminDefaultUser}},
 		},
-		SelectUsrGrps: []string{"usrgrpid"},
+		SelectUsrGrps: []string{userGroupIDField},
 	})
 	if err != nil {
 		return "", fmt.Errorf("get Zabbix Admin role and groups: %w", err)
@@ -189,10 +191,10 @@ func ensureOperatorUser(ctx context.Context, api *gozabbix.Client, username stri
 
 	operatorUsers, err := api.User().Get(ctx, gozabbix.UserGetParams{
 		GetParams: gozabbix.GetParams{
-			Output: []string{operatorUserIDField, "roleid"},
+			Output: []string{operatorUserIDField, roleIDField},
 			Filter: map[string]any{"username": []string{username}},
 		},
-		SelectUsrGrps: []string{"usrgrpid"},
+		SelectUsrGrps: []string{userGroupIDField},
 	})
 	if err != nil {
 		return "", fmt.Errorf("find Zabbix operator user: %w", err)

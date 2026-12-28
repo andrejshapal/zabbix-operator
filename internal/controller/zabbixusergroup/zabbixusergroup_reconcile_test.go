@@ -31,6 +31,7 @@ const (
 	testGroupName     = "Operators"
 	testHostGroup     = "linux-servers"
 	testTemplateGroup = "templates"
+	testLDAPDirectory = "Corporate LDAP"
 )
 
 func testUserGroup() *zabbixv1.ZabbixUserGroup {
@@ -107,6 +108,45 @@ func TestReconcileUserGroupDependencyNotReady(t *testing.T) {
 	group := fz.Get(t, reconciler.Client, &zabbixv1.ZabbixUserGroup{})
 	if server.Writes() != 0 || fz.ReadyReason(group) != "DependencyNotReady" {
 		t.Fatalf("got %d writes and reason %q, want DependencyNotReady", server.Writes(), fz.ReadyReason(group))
+	}
+}
+
+func TestReconcileUserGroupWithLDAPUserDirectory(t *testing.T) {
+	group := testUserGroup()
+	group.Spec.GUIAccess = zabbixv1.ZabbixGUIAccessLDAP
+	group.Spec.UserDirectoryName = testLDAPDirectory
+	server, reconciler := setup(t, group, readyHostGroup(), readyTemplateGroup())
+	server.Register(zabbixobject.Kind{
+		Method: "userdirectory", IDField: userDirectoryIDField, NameField: zabbixobject.NameProperty,
+	})
+	server.Add("userdirectory", zabbixobject.Object{
+		"name": testLDAPDirectory, "idp_type": "1", userDirectoryIDField: "44",
+	})
+
+	if err := fz.Reconcile(t, reconciler); err != nil {
+		t.Fatal(err)
+	}
+	created := server.Created(t, "usergroup")
+	if got := zabbixobject.String(created[userDirectoryIDField]); got != "44" {
+		t.Fatalf("userdirectoryid = %q, want 44", got)
+	}
+}
+
+func TestReconcileUserGroupWithMissingLDAPUserDirectoryWaits(t *testing.T) {
+	group := testUserGroup()
+	group.Spec.GUIAccess = zabbixv1.ZabbixGUIAccessLDAP
+	group.Spec.UserDirectoryName = testLDAPDirectory
+	server, reconciler := setup(t, group, readyHostGroup(), readyTemplateGroup())
+	server.Register(zabbixobject.Kind{
+		Method: "userdirectory", IDField: userDirectoryIDField, NameField: zabbixobject.NameProperty,
+	})
+
+	if err := fz.Reconcile(t, reconciler); err != nil {
+		t.Fatal(err)
+	}
+	got := fz.Get(t, reconciler.Client, &zabbixv1.ZabbixUserGroup{})
+	if server.Writes() != 0 || fz.ReadyReason(got) != "DependencyNotReady" {
+		t.Fatalf("got %d writes and reason %q, want DependencyNotReady", server.Writes(), fz.ReadyReason(got))
 	}
 }
 

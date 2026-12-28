@@ -341,7 +341,17 @@ spec:
       loginForm: Zabbix
       stripDomains: [example.com]
     ldap:
-      userDirectory: Corporate LDAP   # name of a user directory in Zabbix
+      userDirectory: Corporate LDAP   # default LDAP directory (managed here or created manually)
+      userDirectories:
+        - name: Corporate LDAP
+          host: ldap.example.com
+          port: 389
+          baseDN: dc=example,dc=com
+          searchAttribute: uid
+          bindDN: cn=zabbix,dc=example,dc=com
+          bindPasswordSecretKeyRef:
+            name: ldap-bind
+            key: password
       provisioning: true
       provisionInterval: 1h
     saml:
@@ -352,8 +362,18 @@ spec:
       defaultMethod: TOTP             # name of an MFA method in Zabbix
 ```
 
-User directories and MFA methods are not managed by the operator and are referenced by their name
-in Zabbix. Provisioning requires `deprovisionedUserGroupRef`. The outcome is reported in the
+LDAP directories listed in `ldap.userDirectories` and the optional `saml.userDirectory` are
+created or updated before authentication is applied. Only directories recorded as managed by this
+instance are removed when deleted from the list; pre-existing directories are not adopted or
+deleted. A removed directory is retained while it remains selected as the default, is referenced
+by an LDAP-enabled `ZabbixUserGroup`, or is still enabled in Zabbix authentication. LDAP bind
+passwords and SAML certificates/private keys are read from Secrets in the
+`ZabbixInstance` namespace and are not stored in status. A `ZabbixUserGroup` can select a managed
+LDAP directory with `spec.userDirectoryName` when `guiAccess: LDAP`; empty uses Zabbix's default
+LDAP directory. MFA methods and LDAP directories omitted from the managed lists are not managed
+by the operator and may still be referenced by name. Provisioning requires
+`deprovisionedUserGroupRef`; its role, user-group and media-type references must be ready in the
+instance. Until they are, directories are created without provisioning enabled. The outcome is reported in the
 `AuthenticationConfigured` condition of the instance, and the settings are checked for drift every
 `--default-resync-period`. The operator authenticates with an API token, so changing the default
 authentication or the password policy does not affect it.

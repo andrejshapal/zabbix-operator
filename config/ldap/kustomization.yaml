@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- openldap.yaml
+configMapGenerator:
+  - name: ldap-configmap
+    namespace: ldap
+    envs:
+      - config.env
+  - name: ldap-data-configmap
+    namespace: ldap
+    files:
+      - 70-users.ldif.template

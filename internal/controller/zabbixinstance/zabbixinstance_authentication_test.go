@@ -84,8 +84,12 @@ func newAuthenticationTest(
 		},
 	}
 	test := &authenticationTest{server: fakezabbix.NewServer(), current: current}
-	test.server.Register(zabbixobject.Kind{Method: "userdirectory", IDField: "userdirectoryid", NameField: zabbixobject.NameProperty})
+	test.server.Register(zabbixobject.Kind{Method: "userdirectory", IDField: "userdirectoryid", NameField: zabbixobject.NameProperty},
+		"bind_password", "idp_certificate", "sp_certificate", "sp_private_key")
 	test.server.Register(zabbixobject.Kind{Method: "mfa", IDField: mfaIDField, NameField: zabbixobject.NameProperty})
+	// Neither method supports filtering by name.
+	test.server.FilterFields("userdirectory", "userdirectoryid", userDirectoryIDPType, provisionStatusField)
+	test.server.FilterFields("mfa", mfaIDField, "type")
 	test.server.Methods = map[string]func(params any) (any, error){
 		authenticationGet: func(any) (any, error) { return maps.Clone(test.current), nil },
 		authenticationUpdate: func(params any) (any, error) {
@@ -160,7 +164,7 @@ func TestReconcileAuthenticationAppliesSpec(t *testing.T) {
 	}
 	test := newAuthenticationTest(t, authentication, defaultAuthentication(),
 		deprovisionedGroup(zabbixv1.ZabbixAccessDisabled, true))
-	test.server.Add("userdirectory", zabbixobject.Object{"userdirectoryid": "4", "name": "Corporate LDAP"})
+	test.server.Add("userdirectory", zabbixobject.Object{"userdirectoryid": "4", zabbixobject.NameProperty: "Corporate LDAP", userDirectoryIDPType: "1"})
 	test.server.Add("mfa", zabbixobject.Object{mfaIDField: "9", "name": "TOTP"})
 
 	condition, retry := test.reconcile(t)

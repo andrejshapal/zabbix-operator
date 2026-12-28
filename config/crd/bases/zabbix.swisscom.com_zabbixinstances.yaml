@@ -3028,6 +3028,155 @@ spec:
                         type: string
                       provisioning:
                         type: boolean
+                      userDirectories:
+                        items:
+                          properties:
+                            baseDN:
+                              maxLength: 255
+                              minLength: 1
+                              type: string
+                            bindDN:
+                              maxLength: 255
+                              type: string
+                            bindPasswordSecretKeyRef:
+                              properties:
+                                key:
+                                  type: string
+                                name:
+                                  default: ""
+                                  type: string
+                                optional:
+                                  type: boolean
+                              required:
+                              - key
+                              type: object
+                              x-kubernetes-map-type: atomic
+                            description:
+                              type: string
+                            host:
+                              maxLength: 255
+                              minLength: 1
+                              type: string
+                            name:
+                              maxLength: 128
+                              minLength: 1
+                              type: string
+                            port:
+                              default: 389
+                              format: int32
+                              maximum: 65535
+                              minimum: 1
+                              type: integer
+                            provisioning:
+                              properties:
+                                groupBaseDN:
+                                  maxLength: 255
+                                  type: string
+                                groupFilter:
+                                  maxLength: 255
+                                  type: string
+                                groupMember:
+                                  maxLength: 255
+                                  type: string
+                                groupMembership:
+                                  maxLength: 255
+                                  type: string
+                                groupName:
+                                  maxLength: 255
+                                  type: string
+                                groups:
+                                  items:
+                                    properties:
+                                      name:
+                                        maxLength: 255
+                                        minLength: 1
+                                        type: string
+                                      roleRef:
+                                        properties:
+                                          name:
+                                            minLength: 1
+                                            type: string
+                                        required:
+                                        - name
+                                        type: object
+                                      userGroupRefs:
+                                        items:
+                                          properties:
+                                            name:
+                                              minLength: 1
+                                              type: string
+                                          required:
+                                          - name
+                                          type: object
+                                        maxItems: 64
+                                        minItems: 1
+                                        type: array
+                                    required:
+                                    - name
+                                    - roleRef
+                                    - userGroupRefs
+                                    type: object
+                                  maxItems: 64
+                                  minItems: 1
+                                  type: array
+                                media:
+                                  items:
+                                    properties:
+                                      attribute:
+                                        maxLength: 255
+                                        minLength: 1
+                                        type: string
+                                      mediaTypeRef:
+                                        properties:
+                                          name:
+                                            minLength: 1
+                                            type: string
+                                        required:
+                                        - name
+                                        type: object
+                                      name:
+                                        maxLength: 64
+                                        minLength: 1
+                                        type: string
+                                    required:
+                                    - attribute
+                                    - mediaTypeRef
+                                    - name
+                                    type: object
+                                  maxItems: 64
+                                  type: array
+                                userLastName:
+                                  maxLength: 255
+                                  type: string
+                                userName:
+                                  maxLength: 255
+                                  type: string
+                                userRefAttribute:
+                                  maxLength: 255
+                                  type: string
+                              required:
+                              - groups
+                              type: object
+                            searchAttribute:
+                              maxLength: 128
+                              minLength: 1
+                              type: string
+                            searchFilter:
+                              maxLength: 255
+                              type: string
+                            startTLS:
+                              type: boolean
+                          required:
+                          - baseDN
+                          - host
+                          - name
+                          - searchAttribute
+                          type: object
+                        maxItems: 64
+                        type: array
+                        x-kubernetes-list-map-keys:
+                        - name
+                        x-kubernetes-list-type: map
                       userDirectory:
                         maxLength: 128
                         minLength: 1
@@ -3070,6 +3219,166 @@ spec:
                         type: boolean
                       provisioning:
                         type: boolean
+                      userDirectory:
+                        properties:
+                          encryptAssertions:
+                            type: boolean
+                          encryptNameID:
+                            type: boolean
+                          idpCertificateSecretKeyRef:
+                            properties:
+                              key:
+                                type: string
+                              name:
+                                default: ""
+                                type: string
+                              optional:
+                                type: boolean
+                            required:
+                            - key
+                            type: object
+                            x-kubernetes-map-type: atomic
+                          idpEntityID:
+                            maxLength: 1024
+                            minLength: 1
+                            type: string
+                          nameIDFormat:
+                            maxLength: 2048
+                            type: string
+                          provisioning:
+                            properties:
+                              groupName:
+                                maxLength: 255
+                                type: string
+                              groups:
+                                items:
+                                  properties:
+                                    name:
+                                      maxLength: 255
+                                      minLength: 1
+                                      type: string
+                                    roleRef:
+                                      properties:
+                                        name:
+                                          minLength: 1
+                                          type: string
+                                      required:
+                                      - name
+                                      type: object
+                                    userGroupRefs:
+                                      items:
+                                        properties:
+                                          name:
+                                            minLength: 1
+                                            type: string
+                                        required:
+                                        - name
+                                        type: object
+                                      maxItems: 64
+                                      minItems: 1
+                                      type: array
+                                  required:
+                                  - name
+                                  - roleRef
+                                  - userGroupRefs
+                                  type: object
+                                maxItems: 64
+                                minItems: 1
+                                type: array
+                              media:
+                                items:
+                                  properties:
+                                    attribute:
+                                      maxLength: 255
+                                      minLength: 1
+                                      type: string
+                                    mediaTypeRef:
+                                      properties:
+                                        name:
+                                          minLength: 1
+                                          type: string
+                                      required:
+                                      - name
+                                      type: object
+                                    name:
+                                      maxLength: 64
+                                      minLength: 1
+                                      type: string
+                                  required:
+                                  - attribute
+                                  - mediaTypeRef
+                                  - name
+                                  type: object
+                                maxItems: 64
+                                type: array
+                              scim:
+                                type: boolean
+                              userLastName:
+                                maxLength: 255
+                                type: string
+                              userName:
+                                maxLength: 255
+                                type: string
+                            required:
+                            - groups
+                            type: object
+                          signAssertions:
+                            type: boolean
+                          signAuthnRequests:
+                            type: boolean
+                          signLogoutRequests:
+                            type: boolean
+                          signLogoutResponses:
+                            type: boolean
+                          signMessages:
+                            type: boolean
+                          sloURL:
+                            maxLength: 2048
+                            type: string
+                          spCertificateSecretKeyRef:
+                            properties:
+                              key:
+                                type: string
+                              name:
+                                default: ""
+                                type: string
+                              optional:
+                                type: boolean
+                            required:
+                            - key
+                            type: object
+                            x-kubernetes-map-type: atomic
+                          spEntityID:
+                            maxLength: 1024
+                            minLength: 1
+                            type: string
+                          spPrivateKeySecretKeyRef:
+                            properties:
+                              key:
+                                type: string
+                              name:
+                                default: ""
+                                type: string
+                              optional:
+                                type: boolean
+                            required:
+                            - key
+                            type: object
+                            x-kubernetes-map-type: atomic
+                          ssoURL:
+                            maxLength: 2048
+                            minLength: 1
+                            type: string
+                          usernameAttribute:
+                            maxLength: 128
+                            minLength: 1
+                            type: string
+                        required:
+                        - idpEntityID
+                        - spEntityID
+                        - ssoURL
+                        - usernameAttribute
+                        type: object
                     type: object
                 type: object
                 x-kubernetes-validations:
@@ -9141,6 +9450,33 @@ spec:
                 x-kubernetes-list-map-keys:
                 - type
                 x-kubernetes-list-type: map
+              ldapUserDirectories:
+                items:
+                  properties:
+                    name:
+                      type: string
+                    secretChecksum:
+                      type: string
+                    userDirectoryID:
+                      type: string
+                  required:
+                  - name
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - name
+                x-kubernetes-list-type: map
+              samlUserDirectory:
+                properties:
+                  name:
+                    type: string
+                  secretChecksum:
+                    type: string
+                  userDirectoryID:
+                    type: string
+                required:
+                - name
+                type: object
             type: object
         required:
         - spec

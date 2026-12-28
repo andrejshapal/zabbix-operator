@@ -20,7 +20,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -46,8 +46,9 @@ const (
 	authenticationReasonInvalidSpec        = "InvalidSpec"
 	authenticationReasonFailed             = "Failed"
 
-	// deprovisionedUserGroupRefIndex indexes ZabbixInstances by the deprovisioned ZabbixUserGroup.
-	deprovisionedUserGroupRefIndex = "spec.authentication.deprovisionedUserGroupRef.name"
+	// authenticationReferenceIndex indexes ZabbixInstances by the resources their authentication
+	// settings refer to, as "<kind>/<name>".
+	authenticationReferenceIndex = "spec.authentication.references"
 
 	// missingAuthenticationObjectRetry is the retry interval when a user directory or MFA method
 	// referenced by name does not exist in Zabbix. They are not watched.
@@ -90,6 +91,43 @@ type authenticationError struct {
 
 func (e *authenticationError) Error() string { return e.err.Error() }
 
+// authenticationReference is a key of authenticationReferenceIndex.
+func authenticationReference(kind, name string) string { return kind + "/" + name }
+
+// authenticationReferences returns the resources the authentication settings refer to: the
+// deprovisioned user group and the roles, user groups and media types of provisioning mappings.
+func authenticationReferences(spec *zabbixv1.ZabbixAuthentication) []string {
+	if spec == nil {
+		return nil
+	}
+	var references []string
+	add := func(kind, name string) {
+		if reference := authenticationReference(kind, name); !slices.Contains(references, reference) {
+			references = append(references, reference)
+		}
+	}
+	if spec.DeprovisionedUserGroupRef != nil {
+		add("ZabbixUserGroup", spec.DeprovisionedUserGroupRef.Name)
+	}
+	if spec.LDAP != nil {
+		for _, directory := range spec.LDAP.UserDirectories {
+			add("LDAPUserDirectory", directory.Name)
+		}
+	}
+	for _, mapping := range provisioningMappings(spec) {
+		for _, group := range mapping.Groups {
+			add("ZabbixRole", group.RoleRef.Name)
+			for _, ref := range group.UserGroupRefs {
+				add("ZabbixUserGroup", ref.Name)
+			}
+		}
+		for _, media := range mapping.Media {
+			add("ZabbixMediaType", media.MediaTypeRef.Name)
+		}
+	}
+	return references
+}
+
 // reconcileAuthentication applies spec.authentication with authentication.update and reports the
 // outcome in the AuthenticationConfigured condition. It returns the delay after which the
 // settings must be checked again.
@@ -97,15 +135,24 @@ func (r *ZabbixInstanceReconciler) reconcileAuthentication(
 	ctx context.Context, instance *zabbixv1.ZabbixInstance,
 ) (time.Duration, error) {
 	if instance.Spec.Authentication == nil {
-		if meta.FindStatusCondition(instance.Status.Conditions, AuthenticationConfiguredCondition) == nil {
+		directories := userDirectoryStateOf(&instance.Status)
+		if meta.FindStatusCondition(instance.Status.Conditions, AuthenticationConfiguredCondition) == nil &&
+			len(directories.ldap) == 0 && directories.saml == nil {
 			return 0, nil
 		}
-		return 0, r.patchInstanceConditions(ctx, instance, func(conditions *[]metav1.Condition) {
-			meta.RemoveStatusCondition(conditions, AuthenticationConfiguredCondition)
+		if len(directories.ldap) > 0 || directories.saml != nil {
+			if err := r.deleteManagedUserDirectories(ctx, instance, directories); err != nil {
+				return 0, err
+			}
+		}
+		return 0, r.patchInstanceStatus(ctx, instance, func(status *zabbixv1.ZabbixInstanceStatus) {
+			meta.RemoveStatusCondition(&status.Conditions, AuthenticationConfiguredCondition)
+			directories.applyTo(status)
 		})
 	}
 
-	changed, err := r.applyAuthentication(ctx, instance)
+	directories := userDirectoryStateOf(&instance.Status)
+	changed, err := r.applyAuthentication(ctx, instance, directories)
 	condition := metav1.Condition{
 		Type:    AuthenticationConfiguredCondition,
 		Status:  metav1.ConditionTrue,
@@ -123,10 +170,11 @@ func (r *ZabbixInstanceReconciler) reconcileAuthentication(
 		condition.Status, condition.Reason, condition.Message = metav1.ConditionFalse, authErr.reason, authErr.Error()
 		retry = missingAuthenticationObjectRetry
 	case errors.As(err, &dependencyErr):
-		// The ZabbixUserGroup watch triggers a new reconcile.
+		// The watches of Secrets, ZabbixUserGroups, ZabbixRoles and ZabbixMediaTypes trigger a
+		// new reconcile.
 		condition.Status = metav1.ConditionFalse
 		condition.Reason = authenticationReasonDependencyNotReady
-		condition.Message = dependencyErr.Error()
+		condition.Message = err.Error()
 	default:
 		condition.Status, condition.Reason, condition.Message = metav1.ConditionFalse, authenticationReasonFailed, err.Error()
 		returnErr = err
@@ -135,8 +183,11 @@ func (r *ZabbixInstanceReconciler) reconcileAuthentication(
 	if changed {
 		logf.FromContext(ctx).Info("Updated Zabbix authentication settings")
 	}
-	if err := r.patchInstanceConditions(ctx, instance, func(conditions *[]metav1.Condition) {
-		meta.SetStatusCondition(conditions, condition)
+	// The managed user directories are recorded even when a later step failed, so that they
+	// are found by ID and deleted when they are removed from the spec.
+	if err := r.patchInstanceStatus(ctx, instance, func(status *zabbixv1.ZabbixInstanceStatus) {
+		meta.SetStatusCondition(&status.Conditions, condition)
+		directories.applyTo(status)
 	}); err != nil {
 		return 0, err
 	}
@@ -146,6 +197,30 @@ func (r *ZabbixInstanceReconciler) reconcileAuthentication(
 	return retry, nil
 }
 
+// deleteManagedUserDirectories removes only directories previously recorded as managed, after
+// authentication management is disabled. Directories still in use are preserved.
+func (r *ZabbixInstanceReconciler) deleteManagedUserDirectories(
+	ctx context.Context, instance *zabbixv1.ZabbixInstance, directories *userDirectoryState,
+) error {
+	token, err := zabbixapi.Token(ctx, r.Client, instance)
+	if err != nil {
+		return err
+	}
+	newCaller := r.NewCaller
+	if newCaller == nil {
+		newCaller = zabbixsync.NewCaller
+	}
+	caller, err := newCaller(zabbixapi.URL(instance), token)
+	if err != nil {
+		return fmt.Errorf("create Zabbix API client: %w", err)
+	}
+	syncer := &userDirectorySyncer{
+		reader: r.Client, instance: instance, caller: caller, checksumKey: token, state: directories,
+		api: zabbixobject.NewAPI(caller, userDirectoryKind),
+	}
+	return syncer.deleteRemoved(ctx)
+}
+
 func (r *ZabbixInstanceReconciler) resyncPeriod() time.Duration {
 	if r.DefaultResyncPeriod == nil {
 		return 0
@@ -153,9 +228,13 @@ func (r *ZabbixInstanceReconciler) resyncPeriod() time.Duration {
 	return *r.DefaultResyncPeriod
 }
 
-// applyAuthentication updates the authentication settings when they differ from the spec and
-// reports whether they were updated.
-func (r *ZabbixInstanceReconciler) applyAuthentication(ctx context.Context, instance *zabbixv1.ZabbixInstance) (bool, error) {
+// applyAuthentication creates or updates the managed user directories, updates the
+// authentication settings when they differ from the spec and finally deletes the user directories
+// removed from the spec, once the settings no longer refer to them. It records the managed user
+// directories in directories and reports whether the settings were updated.
+func (r *ZabbixInstanceReconciler) applyAuthentication(
+	ctx context.Context, instance *zabbixv1.ZabbixInstance, directories *userDirectoryState,
+) (bool, error) {
 	spec := instance.Spec.Authentication
 	if spec.DeprovisionedUserGroupRef != nil {
 		if err := r.checkDeprovisionedUserGroup(ctx, spec.DeprovisionedUserGroupRef.Name); err != nil {
@@ -176,6 +255,30 @@ func (r *ZabbixInstanceReconciler) applyAuthentication(ctx context.Context, inst
 		return false, fmt.Errorf("create Zabbix API client: %w", err)
 	}
 
+	syncer := &userDirectorySyncer{
+		reader: r.Client, instance: instance, caller: caller, checksumKey: token, state: directories,
+		api: zabbixobject.NewAPI(caller, userDirectoryKind),
+	}
+	pendingProvisioning, err := syncer.ensure(ctx)
+	if err != nil {
+		return false, err
+	}
+	changed, err := r.updateAuthentication(ctx, caller, instance)
+	if err != nil {
+		return changed, err
+	}
+	if err := syncer.deleteRemoved(ctx); err != nil {
+		return changed, err
+	}
+	return changed, pendingProvisioning
+}
+
+// updateAuthentication updates the authentication settings when they differ from the spec and
+// reports whether they were updated.
+func (r *ZabbixInstanceReconciler) updateAuthentication(
+	ctx context.Context, caller zabbixsync.Caller, instance *zabbixv1.ZabbixInstance,
+) (bool, error) {
+	spec := instance.Spec.Authentication
 	desired, err := r.desiredAuthentication(ctx, caller, instance)
 	if err != nil {
 		return false, err
@@ -313,18 +416,26 @@ func (r *ZabbixInstanceReconciler) desiredAuthentication(
 
 // lookupID returns the ID of the Zabbix object with the given name. Objects that do not exist are
 // reported as an authenticationError, since they are not managed by the operator.
+//
+// The get methods used here (userdirectory.get, mfa.get) do not support filtering by name, so
+// search narrows the result and the exact name is matched client-side.
 func lookupID(
 	ctx context.Context, caller zabbixsync.Caller, method, idField, description, name string, filter map[string]any,
 ) (string, error) {
-	params := map[string]any{zabbixobject.NameProperty: []string{name}}
-	maps.Copy(params, filter)
-	var objects []zabbixobject.Object
-	if err := caller.Call(ctx, method+".get", map[string]any{
+	params := map[string]any{
 		outputParam: []string{idField, zabbixobject.NameProperty},
-		"filter":    params,
-	}, &objects); err != nil {
+		"search":    map[string]any{zabbixobject.NameProperty: name},
+	}
+	if len(filter) > 0 {
+		params["filter"] = filter
+	}
+	var candidates []zabbixobject.Object
+	if err := caller.Call(ctx, method+".get", params, &candidates); err != nil {
 		return "", fmt.Errorf("get Zabbix %s %q: %w", description, name, err)
 	}
+	objects := slices.DeleteFunc(candidates, func(o zabbixobject.Object) bool {
+		return zabbixobject.String(o[zabbixobject.NameProperty]) != name
+	})
 	if len(objects) != 1 {
 		return "", &authenticationError{
 			reason: authenticationReasonDependencyNotReady,
