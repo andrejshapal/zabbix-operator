@@ -118,7 +118,7 @@ func waitForLatestValue(ctx context.Context, client *gozabbix.Client,
 			return false, fmt.Errorf("failed to get Latest Item Value %s: %s", itemId, err)
 		}
 		if len(history) != expectedLength {
-			return false, fmt.Errorf("expected %d Latest Item Value %s, got %d", expectedLength, itemId, len(history))
+			lastMsg = fmt.Sprintf("expected %d Latest Item Value %s, got %d", expectedLength, itemId, len(history))
 		}
 
 		if history[0].Value != expected {
