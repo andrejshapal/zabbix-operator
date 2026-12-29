@@ -26,7 +26,7 @@ import (
 )
 
 // Version is the Zabbix export format version of the documents built by the operator.
-const Version = "7.4"
+const Version = "7.2"
 
 // References maps the names of referenced resources to the names of the Zabbix objects.
 type References struct {

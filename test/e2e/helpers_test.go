@@ -34,6 +34,7 @@ import (
 	"time"
 
 	"github.com/Deepreo/gozabbix"
+	"github.com/andrejshapal/zabbix-operator/internal/controller/zabbixobject"
 	"github.com/andrejshapal/zabbix-operator/internal/zabbixapi"
 	coreV1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -103,6 +104,30 @@ func waitForReady(ctx context.Context, r *resources.Resources, obj k8s.Object, t
 	}, wait.WithContext(ctx), wait.WithImmediate(), wait.WithInterval(2*time.Second), wait.WithTimeout(timeout))
 	if err != nil {
 		return fmt.Errorf("%T %s not ready: %w (last condition: %s)", obj, obj.GetName(), err, lastMsg)
+	}
+	return nil
+}
+
+// waitForLatestValue waits until the Latest Value of the specified item is equal to the expected value.
+func waitForLatestValue(ctx context.Context, client *gozabbix.Client,
+	params *gozabbix.HistoryGetParams, itemId string, expected string, expectedLength int, timeout time.Duration) error {
+	var lastMsg string
+	err := wait.For(func(ctx context.Context) (bool, error) {
+		history, err := client.History().Get(ctx, *params)
+		if err != nil {
+			return false, fmt.Errorf("failed to get Latest Item Value %s: %s", itemId, err)
+		}
+		if len(history) != expectedLength {
+			return false, fmt.Errorf("expected %d Latest Item Value %s, got %d", expectedLength, itemId, len(history))
+		}
+
+		if history[0].Value != expected {
+			lastMsg = fmt.Sprintf("expected Latest Item Value %s, got %s", expected, history[0].Value)
+		}
+		return true, nil
+	}, wait.WithContext(ctx), wait.WithImmediate(), wait.WithInterval(2*time.Second), wait.WithTimeout(timeout))
+	if err != nil {
+		return fmt.Errorf("macro value is not expected: %s, %s", err, lastMsg)
 	}
 	return nil
 }
@@ -339,4 +364,17 @@ func ZabbixClientWithOperatorTokenFromSecret(ctx context.Context, t *testing.T,
 	client := zabbixClient(ctx, t, cfg, z)
 	client.SetToken(string(secret.Data["apiToken"]))
 	return client
+}
+
+func historyParams(itemIds []string) gozabbix.HistoryGetParams {
+	return gozabbix.HistoryGetParams{
+		GetParams: gozabbix.GetParams{
+			Output:    zabbixobject.Extend,
+			Limit:     1,
+			SortField: []string{"clock"},
+			SortOrder: []string{"DESC"},
+		},
+		ItemIDs: itemIds,
+		History: &[]int{4}[0],
+	}
 }

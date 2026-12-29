@@ -6394,3 +6394,4 @@ go.work
 /vendor/sigs.k8s.io/yaml/yaml.go
 /vendor/modules.txt
 /zabbix.http
+/vendor/

@@ -32,6 +32,8 @@ const (
 	Extend = "extend"
 	// NameProperty is the name property of most Zabbix objects.
 	NameProperty = "name"
+	// MacroProperty is the macro property of most Zabbix objects.
+	MacroProperty = "macro"
 	// ValueProperty is the value property of conditions, tags and parameters.
 	ValueProperty       = "value"
 	OutputProperty      = "output"

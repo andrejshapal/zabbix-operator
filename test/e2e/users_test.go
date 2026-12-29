@@ -218,6 +218,15 @@ func apiTokenSecretName(z *zabbixV1.ZabbixInstance, user *zabbixV1.ZabbixUser) s
 	return z.Name + "-" + user.Name + "-api-tokens"
 }
 
+func selectBoth() map[string]any {
+	return specPatch(map[string]any{"zabbixInstanceSelector": map[string]any{
+		"matchLabels": nil,
+		"matchExpressions": []metav1.LabelSelectorRequirement{{
+			Key: selectorLabel, Operator: metav1.LabelSelectorOpIn, Values: []string{selected, notSelected},
+		}},
+	}})
+}
+
 func TestUser(t *testing.T) {
 	var (
 		zabbixA    = newZabbixInstance(zabbixAName, map[string]string{selectorLabel: selected})
@@ -271,17 +280,11 @@ func TestUser(t *testing.T) {
 			return ctx
 		})
 
-	feature.Assess("Selecting ZabbixB links the user and login succeeds",
+	feature.Assess("ZabbixB links the user and login succeeds",
 		func(ctx context.Context, t *testing.T, cfg *envconf.Config) context.Context {
-			selectBoth := specPatch(map[string]any{"zabbixInstanceSelector": map[string]any{
-				"matchLabels": nil,
-				"matchExpressions": []metav1.LabelSelectorRequirement{{
-					Key: selectorLabel, Operator: metav1.LabelSelectorOpIn, Values: []string{selected, notSelected},
-				}},
-			}})
 			// The role and the user group must exist in ZabbixB before the user can be created there.
 			for _, obj := range []k8s.Object{testRole, testGroup, testUser} {
-				mergePatchAndWaitReady(ctx, t, cfg.Client().Resources(), obj, selectBoth)
+				mergePatchAndWaitReady(ctx, t, cfg.Client().Resources(), obj, selectBoth())
 			}
 			expectLogin(ctx, t, cfg, zabbixB, testUserName, userPassword)
 			return ctx
@@ -291,7 +294,7 @@ func TestUser(t *testing.T) {
 		func(ctx context.Context, t *testing.T, cfg *envconf.Config) context.Context {
 			r := cfg.Client().Resources()
 			mergePatchAndWaitReady(ctx, t, r, testUser, specPatch(map[string]any{
-				"apiTokens": []map[string]any{{"name": apiTokenName, "description": "e2e token"}},
+				"apiTokens": []map[string]any{{zabbixobject.NameProperty: apiTokenName, "description": "e2e token"}},
 			}))
 			var secret coreV1.Secret
 			if err := r.Get(ctx, apiTokenSecretName(zabbixB, testUser), zabbixB.Namespace, &secret); err != nil {
