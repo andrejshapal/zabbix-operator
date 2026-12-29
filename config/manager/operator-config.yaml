@@ -9,10 +9,10 @@ data:
     # We set here Zabbix services config params to avoid duplication in ZabbixInstance resources. The values set here can be overridden in ZabbixInstance spec.
     #
     # Optional operator-wide defaults; per-instance spec values override these:
-    # global:
+     global:
     #   imageRegistry: docker.io
     #   imageRepository: zabbix
-    #   zabbixImageTag: alpine-latest
+       zabbixImageTag: 7.2-alpine-latest
     #   commonLabels:
     #     managed-by: platform-team
     # images:

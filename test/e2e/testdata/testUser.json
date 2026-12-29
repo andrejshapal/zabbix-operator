@@ -1,0 +1,21 @@
+{
+  "userid": "6",
+  "username": "simple-user",
+  "name": "simple-user",
+  "surname": "simple-user",
+  "url": "",
+  "autologin": "0",
+  "autologout": "0",
+  "lang": "en_GB",
+  "refresh": "30",
+  "theme": "blue-theme",
+  "attempt_failed": "0",
+  "attempt_ip": "",
+  "attempt_clock": "0",
+  "rows_per_page": "200",
+  "timezone": "default",
+  "roleid": "6",
+  "userdirectoryid": "0",
+  "ts_provisioned": "0",
+  "provisioned": "0"
+}

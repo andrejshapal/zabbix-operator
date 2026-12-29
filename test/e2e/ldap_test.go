@@ -63,7 +63,8 @@ func newLdapSecret() *coreV1.Secret {
 func TestLdap(t *testing.T) {
 	var (
 		zabbix = &zabbixV1.ZabbixInstance{
-			ObjectMeta: metav1.ObjectMeta{Name: "ldap-zabbix", Namespace: namespace, Labels: map[string]string{selectorLabel: selected}},
+			ObjectMeta: metav1.ObjectMeta{Name: "ldap-zabbix",
+				Namespace: namespace, Labels: map[string]string{selectorLabel: selected}},
 			Spec: zabbixV1.ZabbixInstanceSpec{
 				MySQL: &zabbixV1.ZabbixMySQL{Enabled: true},
 				Authentication: &zabbixV1.ZabbixAuthentication{
@@ -90,7 +91,7 @@ func TestLdap(t *testing.T) {
 										Groups: []zabbixV1.ZabbixProvisionGroup{
 											{Name: "*",
 												RoleRef: zabbixV1.ZabbixRoleReference{
-													Name: adminRoleName,
+													Name: testRoleName,
 												},
 												UserGroupRefs: []zabbixV1.ZabbixUserGroupReference{
 													{Name: testGroupName},
@@ -116,7 +117,7 @@ func TestLdap(t *testing.T) {
 				},
 			},
 		}
-		adminRole              = newAdminRole()
+		adminRole              = newTestRole()
 		testGroup              = newTestGroup()
 		ldapSecret             = newLdapSecret()
 		deprovisionedUserGroup = newDeprovisionedGroup()

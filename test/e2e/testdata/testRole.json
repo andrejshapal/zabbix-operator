@@ -1,0 +1,330 @@
+{
+  "roleid": "6",
+  "name": "test",
+  "type": "2",
+  "readonly": "0",
+  "rules": {
+    "ui": [
+      {
+        "name": "monitoring.dashboard",
+        "status": "1"
+      },
+      {
+        "name": "configuration.template_groups",
+        "status": "1"
+      },
+      {
+        "name": "monitoring.problems",
+        "status": "0"
+      },
+      {
+        "name": "monitoring.hosts",
+        "status": "0"
+      },
+      {
+        "name": "monitoring.latest_data",
+        "status": "0"
+      },
+      {
+        "name": "monitoring.maps",
+        "status": "0"
+      },
+      {
+        "name": "services.services",
+        "status": "0"
+      },
+      {
+        "name": "services.sla_report",
+        "status": "0"
+      },
+      {
+        "name": "inventory.overview",
+        "status": "0"
+      },
+      {
+        "name": "inventory.hosts",
+        "status": "0"
+      },
+      {
+        "name": "reports.availability_report",
+        "status": "0"
+      },
+      {
+        "name": "reports.top_triggers",
+        "status": "0"
+      },
+      {
+        "name": "monitoring.discovery",
+        "status": "0"
+      },
+      {
+        "name": "services.sla",
+        "status": "0"
+      },
+      {
+        "name": "reports.scheduled_reports",
+        "status": "0"
+      },
+      {
+        "name": "reports.notifications",
+        "status": "0"
+      },
+      {
+        "name": "configuration.host_groups",
+        "status": "0"
+      },
+      {
+        "name": "configuration.templates",
+        "status": "0"
+      },
+      {
+        "name": "configuration.hosts",
+        "status": "0"
+      },
+      {
+        "name": "configuration.maintenance",
+        "status": "0"
+      },
+      {
+        "name": "configuration.discovery",
+        "status": "0"
+      },
+      {
+        "name": "configuration.trigger_actions",
+        "status": "0"
+      },
+      {
+        "name": "configuration.service_actions",
+        "status": "0"
+      },
+      {
+        "name": "configuration.discovery_actions",
+        "status": "0"
+      },
+      {
+        "name": "configuration.autoregistration_actions",
+        "status": "0"
+      },
+      {
+        "name": "configuration.internal_actions",
+        "status": "0"
+      }
+    ],
+    "ui.default_access": "0",
+    "services.read.mode": "0",
+    "services.read.list": [],
+    "services.read.tag": {
+      "tag": "",
+      "value": ""
+    },
+    "services.write.mode": "0",
+    "services.write.list": [],
+    "services.write.tag": {
+      "tag": "",
+      "value": ""
+    },
+    "modules": [
+      {
+        "moduleid": 1,
+        "status": "1"
+      },
+      {
+        "moduleid": 2,
+        "status": "1"
+      },
+      {
+        "moduleid": 3,
+        "status": "1"
+      },
+      {
+        "moduleid": 4,
+        "status": "1"
+      },
+      {
+        "moduleid": 5,
+        "status": "1"
+      },
+      {
+        "moduleid": 6,
+        "status": "1"
+      },
+      {
+        "moduleid": 7,
+        "status": "1"
+      },
+      {
+        "moduleid": 8,
+        "status": "1"
+      },
+      {
+        "moduleid": 9,
+        "status": "1"
+      },
+      {
+        "moduleid": 10,
+        "status": "1"
+      },
+      {
+        "moduleid": 11,
+        "status": "1"
+      },
+      {
+        "moduleid": 12,
+        "status": "1"
+      },
+      {
+        "moduleid": 13,
+        "status": "1"
+      },
+      {
+        "moduleid": 14,
+        "status": "1"
+      },
+      {
+        "moduleid": 15,
+        "status": "1"
+      },
+      {
+        "moduleid": 16,
+        "status": "1"
+      },
+      {
+        "moduleid": 17,
+        "status": "1"
+      },
+      {
+        "moduleid": 18,
+        "status": "1"
+      },
+      {
+        "moduleid": 19,
+        "status": "1"
+      },
+      {
+        "moduleid": 20,
+        "status": "1"
+      },
+      {
+        "moduleid": 21,
+        "status": "1"
+      },
+      {
+        "moduleid": 22,
+        "status": "1"
+      },
+      {
+        "moduleid": 23,
+        "status": "1"
+      },
+      {
+        "moduleid": 24,
+        "status": "1"
+      },
+      {
+        "moduleid": 25,
+        "status": "1"
+      },
+      {
+        "moduleid": 26,
+        "status": "1"
+      },
+      {
+        "moduleid": 27,
+        "status": "1"
+      },
+      {
+        "moduleid": 28,
+        "status": "1"
+      },
+      {
+        "moduleid": 29,
+        "status": "1"
+      },
+      {
+        "moduleid": 30,
+        "status": "1"
+      }
+    ],
+    "modules.default_access": "0",
+    "api.access": "1",
+    "api.mode": "1",
+    "api": [
+      "user.get",
+      "user.logout",
+      "history.get",
+      "host.get",
+      "host.create",
+      "host.update",
+      "host.delete",
+      "hostgroup.get",
+      "item.get",
+      "proxy.get",
+      "proxygroup.get",
+      "template.get",
+      "configuration.import",
+      "configuration.export",
+      "event.acknowledge",
+      "event.get",
+      "problem.get"
+    ],
+    "actions": [
+      {
+        "name": "suppress_problems",
+        "status": "1"
+      },
+      {
+        "name": "edit_maintenance",
+        "status": "1"
+      },
+      {
+        "name": "manage_scheduled_reports",
+        "status": "1"
+      },
+      {
+        "name": "manage_sla",
+        "status": "1"
+      },
+      {
+        "name": "invoke_execute_now",
+        "status": "1"
+      },
+      {
+        "name": "change_problem_ranking",
+        "status": "1"
+      },
+      {
+        "name": "acknowledge_problems",
+        "status": "1"
+      },
+      {
+        "name": "close_problems",
+        "status": "1"
+      },
+      {
+        "name": "add_problem_comments",
+        "status": "1"
+      },
+      {
+        "name": "edit_dashboards",
+        "status": "0"
+      },
+      {
+        "name": "edit_maps",
+        "status": "0"
+      },
+      {
+        "name": "change_severity",
+        "status": "0"
+      },
+      {
+        "name": "execute_scripts",
+        "status": "0"
+      },
+      {
+        "name": "manage_api_tokens",
+        "status": "0"
+      }
+    ],
+    "actions.default_access": "0"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "usrgrpid": "20",
+  "name": "test",
+  "gui_access": "1",
+  "users_status": "0",
+  "debug_mode": "0",
+  "userdirectoryid": "0",
+  "mfa_status": "0",
+  "mfaid": "0"
+}

@@ -35,6 +35,8 @@ const (
 	// ValueProperty is the value property of conditions, tags and parameters.
 	ValueProperty       = "value"
 	OutputProperty      = "output"
+	FilterProperty      = "filter"
+	RoleIDProperty      = "roleid"
 	StatusProperty      = "status"
 	DescriptionProperty = "description"
 	UserIDProperty      = "userid"

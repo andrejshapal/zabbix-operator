@@ -34,6 +34,7 @@ import (
 	"time"
 
 	"github.com/Deepreo/gozabbix"
+	"github.com/andrejshapal/zabbix-operator/internal/zabbixapi"
 	coreV1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
@@ -310,4 +311,32 @@ func readyWebPod(ctx context.Context, cfg *envconf.Config, z *zabbixV1.ZabbixIns
 		return nil, fmt.Errorf("no ready web pod found for ZabbixInstance %s/%s", z.Namespace, z.Name)
 	}
 	return &pods.Items[i], nil
+}
+
+func decodeNoID(t *testing.T, idKeyName []string, b []byte) map[string]any {
+	t.Helper()
+	var m map[string]any
+	if err := json.Unmarshal(b, &m); err != nil {
+		t.Fatalf("Failed to unmarshal: %v", err)
+	}
+	for _, key := range idKeyName {
+		delete(m, key)
+	}
+	return m
+}
+
+func ZabbixClientWithOperatorTokenFromSecret(ctx context.Context, t *testing.T,
+	cfg *envconf.Config, z *zabbixV1.ZabbixInstance) *gozabbix.Client {
+	t.Helper()
+
+	r := cfg.Client().Resources()
+	var secret coreV1.Secret
+	err := r.Get(ctx, zabbixapi.OperatorSecretName(z.Name), z.Namespace, &secret)
+	if err != nil {
+		t.Fatalf("Failed to get secret %s: %s", zabbixapi.OperatorSecretName(z.Name), err)
+	}
+
+	client := zabbixClient(ctx, t, cfg, z)
+	client.SetToken(string(secret.Data["apiToken"]))
+	return client
 }

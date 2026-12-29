@@ -142,17 +142,26 @@ func (t apiTransport) RoundTrip(req *http.Request) (resp *http.Response, err err
 	}
 	var envelope struct {
 		Error *struct {
-			Code int             `json:"code"`
-			Data json.RawMessage `json:"data"`
+			Code    int             `json:"code"`
+			Message string          `json:"message"`
+			Data    json.RawMessage `json:"data"`
 		} `json:"error"`
 	}
 	if json.Unmarshal(raw, &envelope) != nil {
 		return nil, errors.New("invalid Zabbix response")
 	}
 	if envelope.Error != nil {
+		message := sanitizeDetail(envelope.Error.Message)
+		if message == "" {
+			message = "request rejected"
+		}
 		rejection := &apiResponseError{
-			cause: &gozabbix.APIError{Code: envelope.Error.Code, Message: "request rejected"},
-			data:  envelope.Error.Data,
+			cause: &gozabbix.APIError{
+				Code:    envelope.Error.Code,
+				Message: message,
+				Data:    sanitizeDetail(rawDetail(envelope.Error.Data)),
+			},
+			data: envelope.Error.Data,
 		}
 		if method == loginMethod && envelope.Error.Code == -32602 {
 			return nil, loginError{rejection}
@@ -167,9 +176,37 @@ type statusError int
 
 func (s statusError) Error() string { return fmt.Sprintf("Zabbix HTTP status %d", s) }
 
+// maxDetailLen bounds server-provided text surfaced in errors, logs, and status.
+const maxDetailLen = 1024
+
+// rawDetail renders JSON-RPC error data: strings verbatim, anything else as compact JSON.
+func rawDetail(data json.RawMessage) string {
+	if len(data) == 0 || string(data) == "null" {
+		return ""
+	}
+	var s string
+	if json.Unmarshal(data, &s) == nil {
+		return s
+	}
+	var buf bytes.Buffer
+	if json.Compact(&buf, data) == nil {
+		return buf.String()
+	}
+	return string(data)
+}
+
+// sanitizeDetail collapses whitespace and truncates server-provided text.
+func sanitizeDetail(s string) string {
+	s = strings.Join(strings.Fields(s), " ")
+	if r := []rune(s); len(r) > maxDetailLen {
+		s = string(r[:maxDetailLen]) + "…"
+	}
+	return s
+}
+
 type apiResponseError struct {
 	cause *gozabbix.APIError
-	data  json.RawMessage // Keep raw diagnostics out of Error(), logs, and status.
+	data  json.RawMessage // Original JSON-RPC error data.
 }
 
 func (e *apiResponseError) Error() string { return e.cause.Error() }
