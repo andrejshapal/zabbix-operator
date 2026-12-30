@@ -12,7 +12,7 @@ data:
      global:
     #   imageRegistry: docker.io
     #   imageRepository: zabbix
-       zabbixImageTag: 7.2-alpine-latest
+       zabbixImageTag: 7.0.19-alpine
     #   commonLabels:
     #     managed-by: platform-team
     # images:

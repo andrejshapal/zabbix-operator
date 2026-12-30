@@ -64,7 +64,7 @@ var _ = Describe("ZabbixInstance configuration", func() {
 images:
   server:
     name: operator-server
-    tag: "7.2"
+    tag: "7.0"
   webServer:
     name: operator-web
   agent:

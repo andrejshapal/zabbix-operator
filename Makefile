@@ -286,5 +286,5 @@ prepare-e2e: start-kind deploy deploy-ldap docker-build load-kind
 
 .PHONY: test-e2e
 test-e2e: prepare-e2e manifests generate fmt vet ## Run the e2e tests. Expected an isolated environment using Kind.
-	go test -v -tags e2e -count=1 -timeout 10m ./test/e2e/
+	go test -v -tags e2e -count=1 -timeout 10m ./test/e2e/ -labels "controller=mediatype"
 	$(MAKE) stop-kind

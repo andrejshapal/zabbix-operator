@@ -119,10 +119,12 @@ func waitForLatestValue(ctx context.Context, client *gozabbix.Client,
 		}
 		if len(history) != expectedLength {
 			lastMsg = fmt.Sprintf("expected %d Latest Item Value %s, got %d", expectedLength, itemId, len(history))
+			return false, nil
 		}
 
-		if history[0].Value != expected {
+		if len(history) > 0 && history[0].Value != expected {
 			lastMsg = fmt.Sprintf("expected Latest Item Value %s, got %s", expected, history[0].Value)
+			return false, nil
 		}
 		return true, nil
 	}, wait.WithContext(ctx), wait.WithImmediate(), wait.WithInterval(2*time.Second), wait.WithTimeout(timeout))
@@ -377,4 +379,24 @@ func historyParams(itemIds []string) gozabbix.HistoryGetParams {
 		ItemIDs: itemIds,
 		History: &[]int{4}[0],
 	}
+}
+
+func mediaTypeTest(client *gozabbix.Client, ctx context.Context,
+	mediaTypeNames []string, expectedCount int) error {
+	params := gozabbix.MediaTypeGetParams{
+		GetParams: gozabbix.GetParams{
+			Output: zabbixobject.Extend,
+			Filter: map[string]any{
+				zabbixobject.NameProperty: mediaTypeNames,
+			},
+		},
+	}
+	medias, err := client.MediaType().Get(ctx, params)
+	if err != nil {
+		return fmt.Errorf("failed to get MediaTypes: %w", err)
+	}
+	if len(medias) != expectedCount {
+		return fmt.Errorf("expected %d MediaTypes, got %d", expectedCount, len(medias))
+	}
+	return nil
 }
