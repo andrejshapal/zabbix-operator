@@ -139,7 +139,7 @@ server:
 		deploymentKey := types.NamespacedName{Name: resourceName + "-server", Namespace: resourceNamespace}
 		Expect(k8sClient.Get(ctx, deploymentKey, deployment)).To(Succeed())
 		container := deployment.Spec.Template.Spec.Containers[0]
-		Expect(container.Image).To(Equal("registry.example.com/instance-repository/operator-server:7.2"))
+		Expect(container.Image).To(Equal("registry.example.com/instance-repository/operator-server:7.0"))
 		Expect(deployment.Labels).To(HaveKeyWithValue("operator-default", "overridden"))
 		Expect(deployment.Labels).To(HaveKeyWithValue("instance-label", "true"))
 		Expect(container.EnvFrom).To(ContainElement(HaveField("ConfigMapRef.Name", instanceConfig.Name)))
