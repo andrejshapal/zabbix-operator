@@ -239,7 +239,7 @@ func TestUser(t *testing.T) {
 		apiToken string
 	)
 
-	feature := features.New("User Controller")
+	feature := features.New("User Controller").WithLabel("controller", "user")
 
 	feature.Setup(func(ctx context.Context, t *testing.T, cfg *envconf.Config) context.Context {
 		r := cfg.Client().Resources()
