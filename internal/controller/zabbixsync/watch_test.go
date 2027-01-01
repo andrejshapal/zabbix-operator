@@ -124,9 +124,8 @@ func (c indexedOnlyClient) List(ctx context.Context, list client.ObjectList, opt
 }
 
 func TestIndexedInstanceFanout(t *testing.T) {
-	target := zabbixv1.ZabbixGroupTargetStatus{ZabbixTargetStatus: zabbixv1.ZabbixTargetStatus{
-		Name: "main", Namespace: testNamespace,
-	}}
+	target := zabbixv1.ZabbixGroupTargetStatus{
+		Name: "main", Namespace: testNamespace}
 	both := testGroup(target)
 	both.Spec.ZabbixInstanceSelector.MatchLabels["region"] = "west"
 	partial := both.DeepCopy()
@@ -151,7 +150,7 @@ func TestIndexedInstanceFanout(t *testing.T) {
 		WithIndex(r.NewObject(), instanceIndex, r.instanceIndexKeys).
 		WithObjects(simple, both, partial, previous, other, complexGroup).Build()
 	r.Client = indexedOnlyClient{Client: indexed, t: t}
-	instance := &zabbixv1.ZabbixInstance{ObjectMeta: metav1.ObjectMeta{Name: "main", Namespace: testNamespace}}
+	instance := &zabbixv1.ZabbixInstance{Name: "main", Namespace: testNamespace}
 	check := func(labels map[string]string, want ...string) {
 		t.Helper()
 		instance.Labels = labels

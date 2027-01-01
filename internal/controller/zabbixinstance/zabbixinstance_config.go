@@ -275,7 +275,7 @@ func (r *ZabbixInstanceReconciler) reconcileServiceConfigs(
 			effective.ConfigHash = fmt.Sprintf("%x", sha256.Sum256(hashInput))
 			effective.ConfigMapName = z.Name + "-" + service.name + "-config"
 			configMap := &corev1.ConfigMap{
-				ObjectMeta: metav1.ObjectMeta{Name: effective.ConfigMapName, Namespace: z.Namespace},
+				Name: effective.ConfigMapName, Namespace: z.Namespace,
 			}
 			_, err = controllerutil.CreateOrUpdate(ctx, r.Client, configMap, func() error {
 				configMap.Data = data
@@ -318,7 +318,7 @@ func (r *ZabbixInstanceReconciler) mapSecretToInstances(ctx context.Context, obj
 	if owner := metav1.GetControllerOf(secret); owner != nil &&
 		owner.APIVersion == zabbixv1.GroupVersion.String() && owner.Kind == "ZabbixInstance" {
 		requests = append(requests, reconcile.Request{
-			NamespacedName: client.ObjectKey{Namespace: secret.Namespace, Name: owner.Name},
+			Namespace: secret.Namespace, Name: owner.Name,
 		})
 	}
 

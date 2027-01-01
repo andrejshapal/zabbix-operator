@@ -20,7 +20,6 @@ import (
 	"testing"
 
 	networkingv1 "k8s.io/api/networking/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	zabbixv1 "github.com/andrejshapal/zabbix-operator/api/v1"
 )
@@ -32,7 +31,7 @@ const (
 
 func ingressTestInstance(ingress *zabbixv1.ZabbixIngress) *zabbixv1.ZabbixInstance {
 	return &zabbixv1.ZabbixInstance{
-		ObjectMeta: metav1.ObjectMeta{Name: "zabbix", Namespace: "monitoring"},
+		Name: "zabbix", Namespace: "monitoring",
 		Spec: zabbixv1.ZabbixInstanceSpec{
 			ZabbixWebServer: &zabbixv1.ZabbixWebServer{ZabbixIngress: ingress},
 		},

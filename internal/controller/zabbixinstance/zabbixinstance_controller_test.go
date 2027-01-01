@@ -55,10 +55,8 @@ var _ = Describe("ZabbixInstance Controller", func() {
 			err := k8sClient.Get(ctx, typeNamespacedName, zabbixinstance)
 			if err != nil && errors.IsNotFound(err) {
 				resource := &zabbixv1.ZabbixInstance{
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      resourceName,
-						Namespace: resourceNamespace,
-					},
+					Name:      resourceName,
+					Namespace: resourceNamespace,
 					// TODO(user): Specify other spec details if needed.
 				}
 				Expect(k8sClient.Create(ctx, resource)).To(Succeed())
@@ -199,9 +197,7 @@ var _ = Describe("ZabbixInstance Controller", func() {
 			instance := &zabbixv1.ZabbixInstance{}
 			Expect(k8sClient.Get(ctx, typeNamespacedName, instance)).To(Succeed())
 			instance.Spec.ZabbixWebServer = &zabbixv1.ZabbixWebServer{
-				ZabbixBase: zabbixv1.ZabbixBase{
-					Service: &zabbixv1.ZabbixService{Port: 8088},
-				},
+				Service: &zabbixv1.ZabbixService{Port: 8088},
 			}
 			Expect(k8sClient.Update(ctx, instance)).To(Succeed())
 
@@ -274,12 +270,11 @@ var _ = Describe("ZabbixInstance Controller", func() {
 		It("keeps server defaults and foreign changes and is a no-op without spec changes", func() {
 			instance := &zabbixv1.ZabbixInstance{}
 			Expect(k8sClient.Get(ctx, typeNamespacedName, instance)).To(Succeed())
-			instance.Spec.ZabbixWebServer = &zabbixv1.ZabbixWebServer{ZabbixBase: zabbixv1.ZabbixBase{
+			instance.Spec.ZabbixWebServer = &zabbixv1.ZabbixWebServer{
 				Service: &zabbixv1.ZabbixService{
 					Type:        corev1.ServiceTypeNodePort,
 					Annotations: map[string]string{"operator-managed": "yes"},
-				},
-			}}
+				}}
 			Expect(k8sClient.Update(ctx, instance)).To(Succeed())
 
 			controllerReconciler := &ZabbixInstanceReconciler{Client: k8sClient, Scheme: k8sClient.Scheme()}

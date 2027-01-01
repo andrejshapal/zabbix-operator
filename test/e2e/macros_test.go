@@ -50,7 +50,7 @@ func TestMacros(t *testing.T) {
 		zabbixA       = newZabbixInstance(zabbixAName, map[string]string{selectorLabel: selected})
 		zabbixB       = newZabbixInstance(zabbixBName, map[string]string{selectorLabel: notSelected})
 		testHostGroup = &zabbixV1.ZabbixHostGroup{
-			ObjectMeta: metav1.ObjectMeta{Name: testHostGroupName, Namespace: namespace},
+			Name: testHostGroupName, Namespace: namespace,
 			Spec: zabbixV1.ZabbixGroupSpec{
 				UUID: "4b3f9d0a7c2e4e1f8a6d5c9b0e7f1a23",
 				ZabbixSyncSpec: zabbixV1.ZabbixSyncSpec{ZabbixInstanceSelector: metav1.LabelSelector{
@@ -64,7 +64,7 @@ func TestMacros(t *testing.T) {
 			}}
 
 		testHost = &zabbixV1.ZabbixHost{
-			ObjectMeta: metav1.ObjectMeta{Name: testHostName, Namespace: namespace},
+			Name: testHostName, Namespace: namespace,
 			Spec: zabbixV1.ZabbixHostSpec{
 				ZabbixSyncSpec: zabbixV1.ZabbixSyncSpec{ZabbixInstanceSelector: metav1.LabelSelector{
 					MatchExpressions: []metav1.LabelSelectorRequirement{
@@ -82,36 +82,28 @@ func TestMacros(t *testing.T) {
 				Interfaces:  make([]zabbixV1.ZabbixHostInterface, 0),
 				Items: []zabbixV1.ZabbixItem{
 					{
-						ZabbixItemBase: zabbixV1.ZabbixItemBase{
-							Name:      "text-macro",
-							Type:      zabbixV1.ZabbixItemTypeScript,
-							ValueType: zabbixV1.ZabbixItemValueTypeText,
-							Trends:    "0",
-							ZabbixItemCheck: zabbixV1.ZabbixItemCheck{
-								Delay:  "1s",
-								Key:    "textMacro",
-								Params: "return '{$TEXT_MACRO}'",
-							},
-						},
+						Name:      "text-macro",
+						Type:      zabbixV1.ZabbixItemTypeScript,
+						ValueType: zabbixV1.ZabbixItemValueTypeText,
+						Trends:    "0",
+						Delay:     "1s",
+						Key:       "textMacro",
+						Params:    "return '{$TEXT_MACRO}'",
 					},
 					{
-						ZabbixItemBase: zabbixV1.ZabbixItemBase{
-							Name:      secretMacroName,
-							Type:      zabbixV1.ZabbixItemTypeScript,
-							ValueType: zabbixV1.ZabbixItemValueTypeText,
-							Trends:    "0",
-							ZabbixItemCheck: zabbixV1.ZabbixItemCheck{
-								Delay:  "1s",
-								Key:    "secretMacro",
-								Params: "return '{$SECRET_MACRO}'",
-							},
-						},
+						Name:      secretMacroName,
+						Type:      zabbixV1.ZabbixItemTypeScript,
+						ValueType: zabbixV1.ZabbixItemValueTypeText,
+						Trends:    "0",
+						Delay:     "1s",
+						Key:       "secretMacro",
+						Params:    "return '{$SECRET_MACRO}'",
 					},
 				},
 			},
 		}
 		textMacro = &zabbixV1.ZabbixGlobalMacro{
-			ObjectMeta: metav1.ObjectMeta{Name: "text-macros", Namespace: namespace},
+			Name: "text-macros", Namespace: namespace,
 			Spec: zabbixV1.ZabbixGlobalMacroSpec{
 				ZabbixSyncSpec: zabbixV1.ZabbixSyncSpec{ZabbixInstanceSelector: testSelector()},
 				ZabbixMacro: zabbixV1.ZabbixMacro{
@@ -123,7 +115,7 @@ func TestMacros(t *testing.T) {
 			},
 		}
 		secretMacro = &zabbixV1.ZabbixGlobalMacro{
-			ObjectMeta: metav1.ObjectMeta{Name: secretMacroName, Namespace: namespace},
+			Name: secretMacroName, Namespace: namespace,
 			Spec: zabbixV1.ZabbixGlobalMacroSpec{
 				ZabbixSyncSpec: zabbixV1.ZabbixSyncSpec{ZabbixInstanceSelector: testSelector()},
 				ZabbixMacro: zabbixV1.ZabbixMacro{
@@ -140,7 +132,7 @@ func TestMacros(t *testing.T) {
 		}
 
 		macroSecret = &coreV1.Secret{
-			ObjectMeta: metav1.ObjectMeta{Name: macrosSecretName, Namespace: operatorNamespace},
+			Name: macrosSecretName, Namespace: operatorNamespace,
 			StringData: map[string]string{macrosSecretKey: macrosSecretData},
 		}
 	)
@@ -178,11 +170,9 @@ func TestMacros(t *testing.T) {
 		func(ctx context.Context, t *testing.T, cfg *envconf.Config) context.Context {
 			client := ZabbixClientWithOperatorTokenFromSecret(ctx, t, cfg, zabbixA)
 			params := gozabbix.UserMacroGetParams{
-				GetParams: gozabbix.GetParams{
-					Output: zabbixobject.Extend,
-					Filter: map[string]any{
-						zabbixobject.MacroProperty: []string{textMacro.Spec.Macro, secretMacro.Spec.Macro},
-					},
+				Output: zabbixobject.Extend,
+				Filter: map[string]any{
+					zabbixobject.MacroProperty: []string{textMacro.Spec.Macro, secretMacro.Spec.Macro},
 				},
 				Globalmacro: true,
 			}
@@ -200,11 +190,9 @@ func TestMacros(t *testing.T) {
 		func(ctx context.Context, t *testing.T, cfg *envconf.Config) context.Context {
 			client := ZabbixClientWithOperatorTokenFromSecret(ctx, t, cfg, zabbixB)
 			params := gozabbix.UserMacroGetParams{
-				GetParams: gozabbix.GetParams{
-					Output: zabbixobject.Extend,
-					Filter: map[string]any{
-						zabbixobject.MacroProperty: []string{textMacro.Spec.Macro, secretMacro.Spec.Macro},
-					},
+				Output: zabbixobject.Extend,
+				Filter: map[string]any{
+					zabbixobject.MacroProperty: []string{textMacro.Spec.Macro, secretMacro.Spec.Macro},
 				},
 				Globalmacro: true,
 			}
@@ -225,11 +213,9 @@ func TestMacros(t *testing.T) {
 			}
 			client := ZabbixClientWithOperatorTokenFromSecret(ctx, t, cfg, zabbixB)
 			params := gozabbix.UserMacroGetParams{
-				GetParams: gozabbix.GetParams{
-					Output: zabbixobject.Extend,
-					Filter: map[string]any{
-						zabbixobject.MacroProperty: []string{textMacro.Spec.Macro, secretMacro.Spec.Macro},
-					},
+				Output: zabbixobject.Extend,
+				Filter: map[string]any{
+					zabbixobject.MacroProperty: []string{textMacro.Spec.Macro, secretMacro.Spec.Macro},
 				},
 				Globalmacro: true,
 			}
@@ -248,11 +234,9 @@ func TestMacros(t *testing.T) {
 			client := ZabbixClientWithOperatorTokenFromSecret(ctx, t, cfg, zabbixB)
 
 			itemParams := gozabbix.ItemGetParams{
-				GetParams: gozabbix.GetParams{
-					Output: zabbixobject.Extend,
-					Filter: map[string]any{
-						zabbixobject.NameProperty: []string{"text-macro"},
-					},
+				Output: zabbixobject.Extend,
+				Filter: map[string]any{
+					zabbixobject.NameProperty: []string{"text-macro"},
 				},
 			}
 			items, err := client.Item().Get(ctx, itemParams)
@@ -276,11 +260,9 @@ func TestMacros(t *testing.T) {
 			client := ZabbixClientWithOperatorTokenFromSecret(ctx, t, cfg, zabbixB)
 
 			itemParams := gozabbix.ItemGetParams{
-				GetParams: gozabbix.GetParams{
-					Output: zabbixobject.Extend,
-					Filter: map[string]any{
-						zabbixobject.NameProperty: []string{secretMacroName},
-					},
+				Output: zabbixobject.Extend,
+				Filter: map[string]any{
+					zabbixobject.NameProperty: []string{secretMacroName},
 				},
 			}
 
@@ -310,11 +292,9 @@ func TestMacros(t *testing.T) {
 			client := ZabbixClientWithOperatorTokenFromSecret(ctx, t, cfg, zabbixB)
 
 			itemParams := gozabbix.ItemGetParams{
-				GetParams: gozabbix.GetParams{
-					Output: zabbixobject.Extend,
-					Filter: map[string]any{
-						zabbixobject.NameProperty: []string{"secret-macro"},
-					},
+				Output: zabbixobject.Extend,
+				Filter: map[string]any{
+					zabbixobject.NameProperty: []string{"secret-macro"},
 				},
 			}
 
@@ -339,11 +319,9 @@ func TestMacros(t *testing.T) {
 
 			client := ZabbixClientWithOperatorTokenFromSecret(ctx, t, cfg, zabbixB)
 			params := gozabbix.UserMacroGetParams{
-				GetParams: gozabbix.GetParams{
-					Output: zabbixobject.Extend,
-					Filter: map[string]any{
-						zabbixobject.MacroProperty: []string{textMacro.Spec.Macro},
-					},
+				Output: zabbixobject.Extend,
+				Filter: map[string]any{
+					zabbixobject.MacroProperty: []string{textMacro.Spec.Macro},
 				},
 				Globalmacro: true,
 			}

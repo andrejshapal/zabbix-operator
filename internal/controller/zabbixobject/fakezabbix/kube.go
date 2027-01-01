@@ -68,11 +68,10 @@ func NewClient(t testing.TB, object client.Object, watches []zabbixobject.Watch,
 	if err := zabbixv1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
 	}
-	instance := &zabbixv1.ZabbixInstance{ObjectMeta: metav1.ObjectMeta{
-		Name: InstanceName, Namespace: InstanceNamespace, Labels: map[string]string{"zabbix": "production"},
-	}}
+	instance := &zabbixv1.ZabbixInstance{
+		Name: InstanceName, Namespace: InstanceNamespace, Labels: map[string]string{"zabbix": "production"}}
 	credentials := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: zabbixapi.OperatorSecretName(InstanceName), Namespace: InstanceNamespace},
+		Name: zabbixapi.OperatorSecretName(InstanceName), Namespace: InstanceNamespace,
 		Data: map[string][]byte{
 			zabbixapi.OperatorAPITokenKey:   []byte("token"),
 			zabbixapi.OperatorConfiguredKey: []byte("true"),
@@ -90,7 +89,7 @@ func NewClient(t testing.TB, object client.Object, watches []zabbixobject.Watch,
 
 // Secret returns a Secret in the operator namespace.
 func Secret(name string, data map[string]string) *corev1.Secret {
-	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: OperatorNamespace}, Data: map[string][]byte{}}
+	secret := &corev1.Secret{Name: name, Namespace: OperatorNamespace, Data: map[string][]byte{}}
 	for key, value := range data {
 		secret.Data[key] = []byte(value)
 	}
@@ -116,7 +115,7 @@ func Ready[T zabbixsync.Object[S], S zabbixsync.Target[S]](obj T, name string, t
 // Reconcile reconciles the resource named ResourceName.
 func Reconcile(t testing.TB, reconciler reconcile.Reconciler) error {
 	t.Helper()
-	_, err := reconciler.Reconcile(context.Background(), reconcile.Request{NamespacedName: client.ObjectKey{Name: ResourceName}})
+	_, err := reconciler.Reconcile(context.Background(), reconcile.Request{Name: ResourceName})
 	return err
 }
 

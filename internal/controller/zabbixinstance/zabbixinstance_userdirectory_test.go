@@ -50,7 +50,7 @@ func testLDAPUserDirectory() zabbixv1.ZabbixLDAPUserDirectory {
 		Name: testLDAPDirectory, Host: testLDAPHost, BaseDN: testLDAPBaseDN, SearchAttribute: testLDAPSearchAttr,
 		BindDN: "cn=zabbix,dc=example,dc=com",
 		BindPasswordSecretKeyRef: &corev1.SecretKeySelector{
-			LocalObjectReference: corev1.LocalObjectReference{Name: testLDAPSecret}, Key: testPasswordKey,
+			Name: testLDAPSecret, Key: testPasswordKey,
 		},
 	}
 }
@@ -63,17 +63,17 @@ func testLDAPAuthentication(directories ...zabbixv1.ZabbixLDAPUserDirectory) *za
 
 func testInstanceSecret(name, key, value string) *corev1.Secret {
 	return &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: fakezabbix.InstanceNamespace},
-		Data:       map[string][]byte{key: []byte(value)},
+		Name: name, Namespace: fakezabbix.InstanceNamespace,
+		Data: map[string][]byte{key: []byte(value)},
 	}
 }
 
 func testProvisioning() *zabbixv1.ZabbixLDAPProvisioning {
 	return &zabbixv1.ZabbixLDAPProvisioning{
-		ZabbixProvisioningMapping: zabbixv1.ZabbixProvisioningMapping{Groups: []zabbixv1.ZabbixProvisionGroup{{
+		Groups: []zabbixv1.ZabbixProvisionGroup{{
 			Name: "zabbix-admins", RoleRef: zabbixv1.ZabbixRoleReference{Name: testRole},
 			UserGroupRefs: []zabbixv1.ZabbixUserGroupReference{{Name: testProvisionGroup}},
-		}}},
+		}},
 		GroupBaseDN: "ou=groups,dc=example,dc=com", GroupName: "cn", GroupMember: "member",
 	}
 }
@@ -384,7 +384,7 @@ func TestSAMLUserDirectory(t *testing.T) {
 			IDPEntityID: "https://idp.example.com", SSOURL: "https://idp.example.com/sso",
 			UsernameAttribute: "uid", SPEntityID: "zabbix", SignAssertions: true,
 			IDPCertificateSecretKeyRef: &corev1.SecretKeySelector{
-				LocalObjectReference: corev1.LocalObjectReference{Name: "saml"}, Key: "idp.crt",
+				Name: "saml", Key: "idp.crt",
 			},
 		},
 	}}

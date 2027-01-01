@@ -24,7 +24,6 @@ import (
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
@@ -47,13 +46,13 @@ var _ = Describe("ZabbixInstance configuration", func() {
 
 	BeforeEach(func() {
 		secret := &corev1.Secret{
-			ObjectMeta: metav1.ObjectMeta{Name: testCredentialsName, Namespace: resourceNamespace},
-			Data:       map[string][]byte{"password": []byte("first-value")},
+			Name: testCredentialsName, Namespace: resourceNamespace,
+			Data: map[string][]byte{"password": []byte("first-value")},
 		}
 		Expect(k8sClient.Create(ctx, secret)).To(Succeed())
 
 		configMap := &corev1.ConfigMap{
-			ObjectMeta: metav1.ObjectMeta{Name: operatorConfig, Namespace: resourceNamespace},
+			Name: operatorConfig, Namespace: resourceNamespace,
 			Data: map[string]string{
 				operatorConfigDataKey: `global:
   imageRegistry: registry.example.com
@@ -83,7 +82,7 @@ server:
 		Expect(k8sClient.Create(ctx, configMap)).To(Succeed())
 
 		instance := &zabbixv1.ZabbixInstance{
-			ObjectMeta: metav1.ObjectMeta{Name: resourceName, Namespace: resourceNamespace},
+			Name: resourceName, Namespace: resourceNamespace,
 			Spec: zabbixv1.ZabbixInstanceSpec{
 				ZabbixGlobal: &zabbixv1.ZabbixGlobal{
 					ImageRepository: "instance-repository",
@@ -91,10 +90,8 @@ server:
 					CommonLabels:    map[string]string{"operator-default": "overridden", "instance-label": "true"},
 				},
 				ZabbixServer: &zabbixv1.ZabbixServer{
-					ZabbixBase: zabbixv1.ZabbixBase{
-						Config:   []corev1.EnvVar{{Name: "ZBX_LOG_LEVEL", Value: "4"}},
-						ExtraEnv: []corev1.EnvVar{{Name: "ZBX_LOG_LEVEL", Value: "1"}},
-					},
+					Config:   []corev1.EnvVar{{Name: "ZBX_LOG_LEVEL", Value: "4"}},
+					ExtraEnv: []corev1.EnvVar{{Name: "ZBX_LOG_LEVEL", Value: "1"}},
 				},
 				ZabbixWebServer: &zabbixv1.ZabbixWebServer{
 					ZabbixImage: &zabbixv1.ZabbixImage{
@@ -109,11 +106,11 @@ server:
 
 	AfterEach(func() {
 		for _, obj := range []client.Object{
-			&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Name: resourceName + "-server", Namespace: resourceNamespace}},
-			&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: resourceName + "-server-config", Namespace: resourceNamespace}},
-			&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: operatorConfig, Namespace: resourceNamespace}},
-			&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: testCredentialsName, Namespace: resourceNamespace}},
-			&zabbixv1.ZabbixInstance{ObjectMeta: metav1.ObjectMeta{Name: resourceName, Namespace: resourceNamespace}},
+			&appsv1.Deployment{Name: resourceName + "-server", Namespace: resourceNamespace},
+			&corev1.ConfigMap{Name: resourceName + "-server-config", Namespace: resourceNamespace},
+			&corev1.ConfigMap{Name: operatorConfig, Namespace: resourceNamespace},
+			&corev1.Secret{Name: testCredentialsName, Namespace: resourceNamespace},
+			&zabbixv1.ZabbixInstance{Name: resourceName, Namespace: resourceNamespace},
 		} {
 			err := k8sClient.Delete(ctx, obj)
 			Expect(err == nil || apierrors.IsNotFound(err)).To(BeTrue(), "delete %T: %v", obj, err)

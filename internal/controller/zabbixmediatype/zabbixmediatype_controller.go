@@ -61,7 +61,7 @@ var controller = &zabbixobject.Controller[*zabbixv1.ZabbixMediaType, zabbixv1.Za
 	NewObject: func() *zabbixv1.ZabbixMediaType { return &zabbixv1.ZabbixMediaType{} },
 	NewList:   func() client.ObjectList { return &zabbixv1.ZabbixMediaTypeList{} },
 	Watches: []zabbixobject.Watch{
-		{Object: &corev1.Secret{}, Index: zabbixobject.Index{Name: secretIndex, Extract: indexSecrets}},
+		{Object: &corev1.Secret{}, Name: secretIndex, Extract: indexSecrets},
 	},
 	Desired:    desired,
 	ObjectName: func(mediaType *zabbixv1.ZabbixMediaType) string { return mediaType.Spec.Name },

@@ -89,12 +89,11 @@ var controller = &zabbixobject.Controller[*zabbixv1.ZabbixAction, zabbixv1.Zabbi
 }
 
 func watch(object client.Object, index string, names func(*references) []string) zabbixobject.Watch {
-	return zabbixobject.Watch{Object: object, Index: zabbixobject.Index{
+	return zabbixobject.Watch{Object: object,
 		Name: index,
 		Extract: func(obj client.Object) []string {
 			return zabbixobject.Unique(names(collectReferences(&obj.(*zabbixv1.ZabbixAction).Spec))...)
-		},
-	}}
+		}}
 }
 
 // references are the names of the resources an action references, by kind.

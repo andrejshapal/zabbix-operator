@@ -105,11 +105,10 @@ func (a *fakeAPI) Delete(_ context.Context, proxyGroupID string) error {
 }
 
 func testObjects(group *zabbixv1.ZabbixProxyGroup) []client.Object {
-	instance := &zabbixv1.ZabbixInstance{ObjectMeta: metav1.ObjectMeta{
-		Name: testInstance, Namespace: testNamespace, Labels: map[string]string{"zabbix": "production"},
-	}}
+	instance := &zabbixv1.ZabbixInstance{
+		Name: testInstance, Namespace: testNamespace, Labels: map[string]string{"zabbix": "production"}}
 	secret := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: zabbixapi.OperatorSecretName(testInstance), Namespace: testNamespace},
+		Name: zabbixapi.OperatorSecretName(testInstance), Namespace: testNamespace,
 		Data: map[string][]byte{
 			zabbixapi.OperatorAPITokenKey:   []byte("token"),
 			zabbixapi.OperatorConfiguredKey: []byte("true"),
@@ -120,7 +119,7 @@ func testObjects(group *zabbixv1.ZabbixProxyGroup) []client.Object {
 
 func testProxyGroup(groupID string) *zabbixv1.ZabbixProxyGroup {
 	group := &zabbixv1.ZabbixProxyGroup{
-		ObjectMeta: metav1.ObjectMeta{Name: "eu", Finalizers: []string{proxyGroupFinalizer}},
+		Name: "eu", Finalizers: []string{proxyGroupFinalizer},
 		Spec: zabbixv1.ZabbixProxyGroupSpec{
 			ZabbixSyncSpec: zabbixv1.ZabbixSyncSpec{
 				ZabbixInstanceSelector: metav1.LabelSelector{MatchLabels: map[string]string{"zabbix": "production"}},
@@ -132,7 +131,7 @@ func testProxyGroup(groupID string) *zabbixv1.ZabbixProxyGroup {
 		},
 	}
 	if groupID != "" {
-		group.Status.Targets = []zabbixv1.ZabbixGroupTargetStatus{{ZabbixTargetStatus: zabbixv1.ZabbixTargetStatus{Name: testInstance, Namespace: testNamespace}, GroupID: groupID}}
+		group.Status.Targets = []zabbixv1.ZabbixGroupTargetStatus{{Name: testInstance, Namespace: testNamespace, GroupID: groupID}}
 	}
 	return group
 }
@@ -160,7 +159,7 @@ func newTestReconciler(t *testing.T, api *fakeAPI, objects ...client.Object) (*Z
 
 func reconcileProxyGroup(t *testing.T, reconciler *ZabbixProxyGroupReconciler) error {
 	t.Helper()
-	_, err := reconciler.Reconcile(context.Background(), reconcile.Request{NamespacedName: client.ObjectKey{Name: "eu"}})
+	_, err := reconciler.Reconcile(context.Background(), reconcile.Request{Name: "eu"})
 	return err
 }
 

@@ -47,7 +47,7 @@ var _ = Describe("ZabbixGlobalMacro Controller", func() {
 		err := k8sClient.Get(ctx, key, resource)
 		if apierrors.IsNotFound(err) {
 			resource = &zabbixv1.ZabbixGlobalMacro{
-				ObjectMeta: metav1.ObjectMeta{Name: resourceName},
+				Name: resourceName,
 				Spec: zabbixv1.ZabbixGlobalMacroSpec{
 					ZabbixSyncSpec: syncSpec,
 					ZabbixMacro:    zabbixv1.ZabbixMacro{Macro: "{$SNMP_COMMUNITY}", Value: testValue},
@@ -81,7 +81,7 @@ var _ = Describe("ZabbixGlobalMacro Controller", func() {
 	DescribeTable("validates the macro properties",
 		func(mutate func(*zabbixv1.ZabbixMacro), valid bool) {
 			resource := &zabbixv1.ZabbixGlobalMacro{
-				ObjectMeta: metav1.ObjectMeta{GenerateName: "validation-"},
+				GenerateName: "validation-",
 				Spec: zabbixv1.ZabbixGlobalMacroSpec{
 					ZabbixSyncSpec: syncSpec,
 					ZabbixMacro:    zabbixv1.ZabbixMacro{Macro: "{$MACRO}"},

@@ -64,9 +64,9 @@ var controller = &zabbixobject.Controller[*zabbixv1.ZabbixScript, zabbixv1.Zabbi
 	NewObject: func() *zabbixv1.ZabbixScript { return &zabbixv1.ZabbixScript{} },
 	NewList:   func() client.ObjectList { return &zabbixv1.ZabbixScriptList{} },
 	Watches: []zabbixobject.Watch{
-		{Object: &zabbixv1.ZabbixHostGroup{}, Index: zabbixobject.Index{Name: hostGroupRefIndex, Extract: indexHostGroupRef}},
-		{Object: &zabbixv1.ZabbixUserGroup{}, Index: zabbixobject.Index{Name: userGroupRefIndex, Extract: indexUserGroupRef}},
-		{Object: &corev1.Secret{}, Index: zabbixobject.Index{Name: secretIndex, Extract: indexSecret}},
+		{Object: &zabbixv1.ZabbixHostGroup{}, Name: hostGroupRefIndex, Extract: indexHostGroupRef},
+		{Object: &zabbixv1.ZabbixUserGroup{}, Name: userGroupRefIndex, Extract: indexUserGroupRef},
+		{Object: &corev1.Secret{}, Name: secretIndex, Extract: indexSecret},
 	},
 	Desired:    desired,
 	ObjectName: func(script *zabbixv1.ZabbixScript) string { return script.Spec.Name },

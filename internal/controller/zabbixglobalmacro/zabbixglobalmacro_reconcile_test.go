@@ -98,12 +98,11 @@ func (a *fakeAPI) List(_ context.Context, name string) ([]GlobalMacro, error) {
 }
 
 func (a *fakeAPI) store(id string, params map[string]any) {
-	a.macros[id] = GlobalMacro{GlobalMacroID: id, Observed: zabbixmacro.Observed{
+	a.macros[id] = GlobalMacro{GlobalMacroID: id,
 		Macro:       params[zabbixmacro.FieldMacro].(string),
 		Type:        params[zabbixmacro.FieldType].(string),
 		Value:       params[zabbixmacro.FieldValue].(string),
-		Description: params[zabbixmacro.FieldDescription].(string),
-	}}
+		Description: params[zabbixmacro.FieldDescription].(string)}
 }
 
 func (a *fakeAPI) Create(_ context.Context, params map[string]any) (string, error) {
@@ -130,14 +129,13 @@ func (a *fakeAPI) Delete(_ context.Context, globalMacroID string) error {
 }
 
 func observed(id, macro, macroType, value string) GlobalMacro {
-	return GlobalMacro{GlobalMacroID: id, Observed: zabbixmacro.Observed{
-		Macro: macro, Type: macroType, Value: value, Description: testDescription,
-	}}
+	return GlobalMacro{GlobalMacroID: id,
+		Macro: macro, Type: macroType, Value: value, Description: testDescription}
 }
 
 func testGlobalMacro(mutate ...func(*zabbixv1.ZabbixGlobalMacro)) *zabbixv1.ZabbixGlobalMacro {
 	macro := &zabbixv1.ZabbixGlobalMacro{
-		ObjectMeta: metav1.ObjectMeta{Name: "a", Finalizers: []string{globalMacroFinalizer}},
+		Name: "a", Finalizers: []string{globalMacroFinalizer},
 		Spec: zabbixv1.ZabbixGlobalMacroSpec{
 			ZabbixSyncSpec: zabbixv1.ZabbixSyncSpec{
 				ZabbixInstanceSelector: metav1.LabelSelector{MatchLabels: map[string]string{"zabbix": "production"}},
@@ -163,26 +161,25 @@ func withSecretValue(macro *zabbixv1.ZabbixGlobalMacro) {
 func withTarget(checksum string) func(*zabbixv1.ZabbixGlobalMacro) {
 	return func(macro *zabbixv1.ZabbixGlobalMacro) {
 		macro.Status.Targets = []zabbixv1.ZabbixGlobalMacroTargetStatus{{
-			ZabbixTargetStatus: zabbixv1.ZabbixTargetStatus{Name: testInstance, Namespace: testNamespace},
-			GlobalMacroID:      testMacroID,
-			ValueChecksum:      checksum,
+			Name: testInstance, Namespace: testNamespace,
+			GlobalMacroID: testMacroID,
+			ValueChecksum: checksum,
 		}}
 	}
 }
 
 func valueSecret(value string) *corev1.Secret {
 	return &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: testSecret, Namespace: testOperatorNS},
-		Data:       map[string][]byte{testSecretKey: []byte(value)},
+		Name: testSecret, Namespace: testOperatorNS,
+		Data: map[string][]byte{testSecretKey: []byte(value)},
 	}
 }
 
 func baseObjects(objects ...client.Object) []client.Object {
-	instance := &zabbixv1.ZabbixInstance{ObjectMeta: metav1.ObjectMeta{
-		Name: testInstance, Namespace: testNamespace, Labels: map[string]string{"zabbix": "production"},
-	}}
+	instance := &zabbixv1.ZabbixInstance{
+		Name: testInstance, Namespace: testNamespace, Labels: map[string]string{"zabbix": "production"}}
 	secret := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: zabbixapi.OperatorSecretName(testInstance), Namespace: testNamespace},
+		Name: zabbixapi.OperatorSecretName(testInstance), Namespace: testNamespace,
 		Data: map[string][]byte{
 			zabbixapi.OperatorAPITokenKey:   []byte(testToken),
 			zabbixapi.OperatorConfiguredKey: []byte("true"),
@@ -216,7 +213,7 @@ func newTestReconciler(t *testing.T, api *fakeAPI, objects ...client.Object) (*Z
 
 func reconcileGlobalMacro(t *testing.T, reconciler *ZabbixGlobalMacroReconciler) error {
 	t.Helper()
-	_, err := reconciler.Reconcile(context.Background(), reconcile.Request{NamespacedName: client.ObjectKey{Name: "a"}})
+	_, err := reconciler.Reconcile(context.Background(), reconcile.Request{Name: "a"})
 	return err
 }
 
@@ -383,7 +380,7 @@ func TestReconcileGlobalMacroDependencyNotReady(t *testing.T) {
 		{
 			name:    "missing Secret key",
 			macro:   testGlobalMacro(withSecretValue),
-			objects: []client.Object{&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: testSecret, Namespace: testOperatorNS}}},
+			objects: []client.Object{&corev1.Secret{Name: testSecret, Namespace: testOperatorNS}},
 			want:    "has no key",
 		},
 		{
@@ -460,7 +457,7 @@ func TestMapValueSecret(t *testing.T) {
 	other.Name = "other"
 	reconciler, _ := newTestReconciler(t, newFakeAPI(), testGlobalMacro(withSecretValue), other)
 	ctx := context.Background()
-	want := reconcile.Request{NamespacedName: client.ObjectKey{Name: "a"}}
+	want := reconcile.Request{Name: "a"}
 
 	if got := reconciler.mapValueSecret(ctx, valueSecret("")); len(got) != 1 || got[0] != want {
 		t.Fatalf("mapValueSecret() = %v, want %v", got, want)

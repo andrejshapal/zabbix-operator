@@ -109,9 +109,9 @@ func (a *fakeAPI) Delete(_ context.Context, groupID string) error {
 }
 
 func testInstance(name string, labels map[string]string) []client.Object {
-	instance := &zabbixv1.ZabbixInstance{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace, Labels: labels}}
+	instance := &zabbixv1.ZabbixInstance{Name: name, Namespace: testNamespace, Labels: labels}
 	secret := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: zabbixapi.OperatorSecretName(name), Namespace: testNamespace},
+		Name: zabbixapi.OperatorSecretName(name), Namespace: testNamespace,
 		Data: map[string][]byte{
 			zabbixapi.OperatorAPITokenKey:   []byte("token-" + name),
 			zabbixapi.OperatorConfiguredKey: []byte("true"),
@@ -122,7 +122,7 @@ func testInstance(name string, labels map[string]string) []client.Object {
 
 func testGroup(targets ...zabbixv1.ZabbixGroupTargetStatus) *zabbixv1.ZabbixHostGroup {
 	return &zabbixv1.ZabbixHostGroup{
-		ObjectMeta: metav1.ObjectMeta{Name: testResource, Finalizers: []string{testFinalizer}},
+		Name: testResource, Finalizers: []string{testFinalizer},
 		Spec: zabbixv1.ZabbixGroupSpec{
 			Name: testGroupName,
 			UUID: testUUID,
@@ -175,7 +175,7 @@ func newTestReconciler(
 
 func reconcileGroup(t *testing.T, reconciler *Reconciler[*zabbixv1.ZabbixHostGroup, zabbixv1.ZabbixGroupTargetStatus]) (reconcile.Result, error) {
 	t.Helper()
-	return reconciler.Reconcile(context.Background(), reconcile.Request{NamespacedName: client.ObjectKey{Name: testResource}})
+	return reconciler.Reconcile(context.Background(), reconcile.Request{Name: testResource})
 }
 
 func getGroup(t *testing.T, kubeClient client.Client, name string) *zabbixv1.ZabbixHostGroup {
@@ -275,7 +275,7 @@ func TestReconcileGroup(t *testing.T) {
 			var targets []zabbixv1.ZabbixGroupTargetStatus
 			if test.statusGroupID != "" {
 				targets = append(targets, zabbixv1.ZabbixGroupTargetStatus{
-					ZabbixTargetStatus: zabbixv1.ZabbixTargetStatus{Name: testInstanceName, Namespace: testNamespace, Ready: true}, GroupID: test.statusGroupID,
+					Name: testInstanceName, Namespace: testNamespace, Ready: true, GroupID: test.statusGroupID,
 				})
 			}
 			objects := append(testInstance(testInstanceName, map[string]string{environmentLabel: productionLabel}), testGroup(targets...))
@@ -321,7 +321,7 @@ func TestReconcileRemovesGroupFromDeselectedInstance(t *testing.T) {
 	objects := append(testInstance("selected", map[string]string{environmentLabel: productionLabel}),
 		testInstance("deselected", map[string]string{environmentLabel: stagingLabel})...)
 	objects = append(objects, testGroup(zabbixv1.ZabbixGroupTargetStatus{
-		ZabbixTargetStatus: zabbixv1.ZabbixTargetStatus{Name: "deselected", Namespace: testNamespace, Ready: true}, GroupID: "7",
+		Name: "deselected", Namespace: testNamespace, Ready: true, GroupID: "7",
 	}))
 	reconciler, kubeClient := newTestReconciler(t, map[string]*fakeAPI{"selected": selected, "deselected": deselected}, objects...)
 
@@ -339,7 +339,7 @@ func TestReconcileRemovesGroupFromDeselectedInstance(t *testing.T) {
 
 func TestReconcileDeletionRemovesGroupAndFinalizer(t *testing.T) {
 	api := newFakeAPI(Group{GroupID: "42", Name: testGroupName, UUID: testUUID})
-	group := testGroup(zabbixv1.ZabbixGroupTargetStatus{ZabbixTargetStatus: zabbixv1.ZabbixTargetStatus{Name: testInstanceName, Namespace: testNamespace}, GroupID: "42"})
+	group := testGroup(zabbixv1.ZabbixGroupTargetStatus{Name: testInstanceName, Namespace: testNamespace, GroupID: "42"})
 	now := metav1.Now()
 	group.DeletionTimestamp = &now
 	objects := append(testInstance(testInstanceName, map[string]string{environmentLabel: productionLabel}), group)
@@ -432,11 +432,10 @@ func TestResyncPeriod(t *testing.T) {
 }
 
 func TestMapInstance(t *testing.T) {
-	instance := &zabbixv1.ZabbixInstance{ObjectMeta: metav1.ObjectMeta{
-		Name: testInstanceName, Namespace: testNamespace, Labels: map[string]string{environmentLabel: productionLabel},
-	}}
+	instance := &zabbixv1.ZabbixInstance{
+		Name: testInstanceName, Namespace: testNamespace, Labels: map[string]string{environmentLabel: productionLabel}}
 	selecting := testGroup()
-	targeting := testGroup(zabbixv1.ZabbixGroupTargetStatus{ZabbixTargetStatus: zabbixv1.ZabbixTargetStatus{Name: testInstanceName, Namespace: testNamespace}})
+	targeting := testGroup(zabbixv1.ZabbixGroupTargetStatus{Name: testInstanceName, Namespace: testNamespace})
 	targeting.Name = "previously-selected"
 	targeting.Spec.ZabbixInstanceSelector.MatchLabels = map[string]string{environmentLabel: stagingLabel}
 	unrelated := testGroup()

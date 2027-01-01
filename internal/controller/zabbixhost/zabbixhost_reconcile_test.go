@@ -168,7 +168,7 @@ func (a *fakeAPI) Delete(_ context.Context, hostID string) error {
 }
 
 func secret(name string, data map[string]string) *corev1.Secret {
-	s := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testOperatorNS}, Data: map[string][]byte{}}
+	s := &corev1.Secret{Name: name, Namespace: testOperatorNS, Data: map[string][]byte{}}
 	for key, value := range data {
 		s.Data[key] = []byte(value)
 	}
@@ -184,14 +184,14 @@ func readyGroups() []zabbixv1.ZabbixGroupTargetStatus {
 }
 
 func hostGroup() *zabbixv1.ZabbixHostGroup {
-	group := &zabbixv1.ZabbixHostGroup{ObjectMeta: metav1.ObjectMeta{Name: sampleHostGroup}}
+	group := &zabbixv1.ZabbixHostGroup{Name: sampleHostGroup}
 	group.Spec.Name = "Linux servers"
 	group.Status.Targets = readyGroups()
 	return group
 }
 
 func proxyGroup(ready bool) *zabbixv1.ZabbixProxyGroup {
-	group := &zabbixv1.ZabbixProxyGroup{ObjectMeta: metav1.ObjectMeta{Name: sampleProxyGroup}}
+	group := &zabbixv1.ZabbixProxyGroup{Name: sampleProxyGroup}
 	group.Spec.Name = "Development proxies"
 	if ready {
 		group.Status.Targets = readyGroups()
@@ -200,7 +200,7 @@ func proxyGroup(ready bool) *zabbixv1.ZabbixProxyGroup {
 }
 
 func proxy(ready bool) *zabbixv1.ZabbixProxy {
-	p := &zabbixv1.ZabbixProxy{ObjectMeta: metav1.ObjectMeta{Name: testProxy}}
+	p := &zabbixv1.ZabbixProxy{Name: testProxy}
 	p.Spec.Name = "Proxy A"
 	if ready {
 		p.Status.Targets = []zabbixv1.ZabbixProxyTargetStatus{{ZabbixTargetStatus: readyTarget(), ProxyID: "7"}}
@@ -209,7 +209,7 @@ func proxy(ready bool) *zabbixv1.ZabbixProxy {
 }
 
 func template(ready bool) *zabbixv1.ZabbixTemplate {
-	t := &zabbixv1.ZabbixTemplate{ObjectMeta: metav1.ObjectMeta{Name: sampleTemplate}}
+	t := &zabbixv1.ZabbixTemplate{Name: sampleTemplate}
 	t.Spec.Template = "Example service by HTTP"
 	if ready {
 		t.Status.Targets = []zabbixv1.ZabbixTemplateTargetStatus{{ZabbixTargetStatus: readyTarget(), TemplateID: "10500"}}
@@ -247,11 +247,10 @@ func usePSK(host *zabbixv1.ZabbixHost) {
 }
 
 func baseObjects(objects ...client.Object) []client.Object {
-	instance := &zabbixv1.ZabbixInstance{ObjectMeta: metav1.ObjectMeta{
-		Name: testInstance, Namespace: testNamespace, Labels: map[string]string{"zabbix": "production"},
-	}}
+	instance := &zabbixv1.ZabbixInstance{
+		Name: testInstance, Namespace: testNamespace, Labels: map[string]string{"zabbix": "production"}}
 	tokenSecret := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: zabbixapi.OperatorSecretName(testInstance), Namespace: testNamespace},
+		Name: zabbixapi.OperatorSecretName(testInstance), Namespace: testNamespace,
 		Data: map[string][]byte{
 			zabbixapi.OperatorAPITokenKey:   []byte("token"),
 			zabbixapi.OperatorConfiguredKey: []byte("true"),
@@ -288,7 +287,7 @@ func newTestReconciler(t *testing.T, api *fakeAPI, objects ...client.Object) (*Z
 
 func reconcileHost(t *testing.T, reconciler *ZabbixHostReconciler) {
 	t.Helper()
-	_, err := reconciler.Reconcile(context.Background(), reconcile.Request{NamespacedName: client.ObjectKey{Name: sampleHost}})
+	_, err := reconciler.Reconcile(context.Background(), reconcile.Request{Name: sampleHost})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -429,8 +428,8 @@ func TestReconcileHostRename(t *testing.T) {
 	api.hosts[testHostID] = &Host{HostID: testHostID, Host: "old-name", TLSConnect: "1", TLSAccept: "1"}
 	host := testHost(t)
 	host.Status.Targets = []zabbixv1.ZabbixHostTargetStatus{{
-		ZabbixTargetStatus: zabbixv1.ZabbixTargetStatus{Name: testInstance, Namespace: testNamespace},
-		HostID:             testHostID,
+		Name: testInstance, Namespace: testNamespace,
+		HostID: testHostID,
 	}}
 	reconciler, kubeClient := newTestReconciler(t, api, baseObjects(append(dependencies(), host)...)...)
 	reconcileHost(t, reconciler)
@@ -569,8 +568,8 @@ func TestReconcileHostDeletion(t *testing.T) {
 			api.hosts[testHostID] = &Host{HostID: testHostID, Host: sampleHost}
 			host := testHost(t)
 			host.Status.Targets = []zabbixv1.ZabbixHostTargetStatus{{
-				ZabbixTargetStatus: zabbixv1.ZabbixTargetStatus{Name: testInstance, Namespace: testNamespace},
-				HostID:             test.hostID,
+				Name: testInstance, Namespace: testNamespace,
+				HostID: test.hostID,
 			}}
 			reconciler, kubeClient := newTestReconciler(t, api, baseObjects(host)...)
 			if err := kubeClient.Delete(context.Background(), getHost(t, kubeClient)); err != nil {

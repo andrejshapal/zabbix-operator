@@ -26,7 +26,6 @@ import (
 	"github.com/Deepreo/gozabbix"
 	"github.com/andrejshapal/zabbix-operator/internal/zabbixapi"
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
@@ -62,7 +61,7 @@ func (r *ZabbixInstanceReconciler) ensureOperatorSecret(
 	instance *zabbixv1.ZabbixInstance,
 ) (*corev1.Secret, error) {
 	key := client.ObjectKey{Namespace: instance.Namespace, Name: zabbixapi.OperatorSecretName(instance.Name)}
-	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: key.Name, Namespace: key.Namespace}}
+	secret := &corev1.Secret{Name: key.Name, Namespace: key.Namespace}
 	_, err := controllerutil.CreateOrUpdate(ctx, r.Client, secret, func() error {
 		if secret.Data == nil {
 			secret.Data = make(map[string][]byte)
@@ -175,10 +174,8 @@ const passwordPolicySuffix = "Aa1!"
 
 func ensureOperatorUser(ctx context.Context, api *gozabbix.Client, username string) (string, error) {
 	adminUsers, err := api.User().Get(ctx, gozabbix.UserGetParams{
-		GetParams: gozabbix.GetParams{
-			Output: []string{operatorUserIDField, roleIDField},
-			Filter: map[string]any{"username": []string{zabbixAdminDefaultUser}},
-		},
+		Output:        []string{operatorUserIDField, roleIDField},
+		Filter:        map[string]any{"username": []string{zabbixAdminDefaultUser}},
 		SelectUsrGrps: []string{userGroupIDField},
 	})
 	if err != nil {
@@ -190,10 +187,8 @@ func ensureOperatorUser(ctx context.Context, api *gozabbix.Client, username stri
 	admin := adminUsers[0]
 
 	operatorUsers, err := api.User().Get(ctx, gozabbix.UserGetParams{
-		GetParams: gozabbix.GetParams{
-			Output: []string{operatorUserIDField, roleIDField},
-			Filter: map[string]any{"username": []string{username}},
-		},
+		Output:        []string{operatorUserIDField, roleIDField},
+		Filter:        map[string]any{"username": []string{username}},
 		SelectUsrGrps: []string{userGroupIDField},
 	})
 	if err != nil {
@@ -285,8 +280,8 @@ func verifyOperatorAPIToken(ctx context.Context, apiURL, token, userID string) e
 		return errors.New("zabbix operator API credentials Secret is missing user ID")
 	}
 	users, err := operatorAPI.User().Get(ctx, gozabbix.UserGetParams{
-		GetParams: gozabbix.GetParams{Output: []string{operatorUserIDField}},
-		UserIDs:   []string{userID},
+		Output:  []string{operatorUserIDField},
+		UserIDs: []string{userID},
 	})
 	if err != nil {
 		return fmt.Errorf("verify Zabbix operator API token: %w", err)

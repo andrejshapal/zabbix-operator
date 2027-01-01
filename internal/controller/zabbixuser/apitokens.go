@@ -269,9 +269,8 @@ func writeAPITokenSecret(
 		return deleteAPITokenSecret(ctx, c, secret)
 	}
 	if secret == nil {
-		secret = &corev1.Secret{ObjectMeta: metav1.ObjectMeta{
-			Name: apiTokenSecretName(c.Resolver.Instance.Name, user), Namespace: c.Resolver.Instance.Namespace,
-		}}
+		secret = &corev1.Secret{
+			Name: apiTokenSecretName(c.Resolver.Instance.Name, user), Namespace: c.Resolver.Instance.Namespace}
 	}
 	data := map[string][]byte{}
 	recorded := map[string]string{}

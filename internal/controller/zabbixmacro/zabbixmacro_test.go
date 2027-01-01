@@ -22,7 +22,6 @@ import (
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
@@ -85,8 +84,8 @@ func TestResolve(t *testing.T) {
 		t.Fatal(err)
 	}
 	reader := fake.NewClientBuilder().WithScheme(scheme).WithObjects(&corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: "macros", Namespace: testNamespace},
-		Data:       map[string][]byte{"value": []byte("secret\n"), "invalid": {0xff}},
+		Name: "macros", Namespace: testNamespace,
+		Data: map[string][]byte{"value": []byte("secret\n"), "invalid": {0xff}},
 	}).Build()
 	ref := func(key string) *zabbixv1.ZabbixSecretValueSource {
 		return &zabbixv1.ZabbixSecretValueSource{SecretKeyRef: zabbixv1.ZabbixSecretKeySelector{Name: "macros", Key: key}}
@@ -248,15 +247,15 @@ func TestHostMacro(t *testing.T) {
 	reader := fake.NewClientBuilder().Build()
 	ctx := context.Background()
 	macro := &zabbixv1.ZabbixHostMacro{
-		ZabbixMacro: zabbixv1.ZabbixMacro{Macro: testMacro, Value: "v"},
-		Config:      &zabbixv1.ZabbixMacroConfig{Type: zabbixv1.ZabbixMacroConfigTextbox, Label: testLabel},
+		Macro: testMacro, Value: "v",
+		Config: &zabbixv1.ZabbixMacroConfig{Type: zabbixv1.ZabbixMacroConfigTextbox, Label: testLabel},
 	}
 	host, err := ResolveHostMacro(ctx, reader, testNamespace, testKey, macro, false)
 	if err != nil || host.Config != nil {
 		t.Fatalf("got %+v, %v, want no config for host macros", host, err)
 	}
 	changed, err := host.ChangedFields(ObservedHostMacro{
-		Observed: Observed{Macro: testMacro, Type: TypeText, Value: "v"}, Automatic: "1",
+		Macro: testMacro, Type: TypeText, Value: "v", Automatic: "1",
 	}, "")
 	if err != nil || len(changed) != 1 || changed[0] != FieldAutomatic {
 		t.Fatalf("got %v, %v, want discovered macro converted to manual", changed, err)
@@ -270,8 +269,8 @@ func TestHostMacro(t *testing.T) {
 		t.Fatal(err)
 	}
 	changed, err = template.ChangedFields(ObservedHostMacro{
-		Observed: Observed{Macro: testMacro, Type: TypeText, Value: "v"},
-		Config:   json.RawMessage(`{"type":"0"}`),
+		Macro: testMacro, Type: TypeText, Value: "v",
+		Config: json.RawMessage(`{"type":"0"}`),
 	}, "")
 	if err != nil || len(changed) != 1 || changed[0] != FieldConfig {
 		t.Fatalf("got %v, %v, want config changed", changed, err)

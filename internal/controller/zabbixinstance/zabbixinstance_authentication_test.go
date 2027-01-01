@@ -73,11 +73,11 @@ func newAuthenticationTest(
 		t.Fatal(err)
 	}
 	instance := &zabbixv1.ZabbixInstance{
-		ObjectMeta: metav1.ObjectMeta{Name: fakezabbix.InstanceName, Namespace: fakezabbix.InstanceNamespace, Generation: 3},
-		Spec:       zabbixv1.ZabbixInstanceSpec{Authentication: authentication},
+		Name: fakezabbix.InstanceName, Namespace: fakezabbix.InstanceNamespace, Generation: 3,
+		Spec: zabbixv1.ZabbixInstanceSpec{Authentication: authentication},
 	}
 	credentials := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: zabbixapi.OperatorSecretName(fakezabbix.InstanceName), Namespace: fakezabbix.InstanceNamespace},
+		Name: zabbixapi.OperatorSecretName(fakezabbix.InstanceName), Namespace: fakezabbix.InstanceNamespace,
 		Data: map[string][]byte{
 			zabbixapi.OperatorAPITokenKey:   []byte("token"),
 			zabbixapi.OperatorConfiguredKey: []byte("true"),

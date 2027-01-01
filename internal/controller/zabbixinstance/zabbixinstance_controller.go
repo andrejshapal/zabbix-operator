@@ -149,7 +149,7 @@ func (r *ZabbixInstanceReconciler) Reconcile(ctx context.Context, req ctrl.Reque
 		if serviceConfig.ConfigMapName != "" {
 			container.EnvFrom = append(container.EnvFrom, corev1.EnvFromSource{
 				ConfigMapRef: &corev1.ConfigMapEnvSource{
-					LocalObjectReference: corev1.LocalObjectReference{Name: serviceConfig.ConfigMapName},
+					Name: serviceConfig.ConfigMapName,
 				},
 			})
 		}
@@ -266,7 +266,7 @@ func (r *ZabbixInstanceReconciler) reconcileZabbixServices(ctx context.Context, 
 		name := z.Name + "-" + component
 		port := ports[i]
 		service := &corev1.Service{
-			ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: z.Namespace, Labels: r.resourceLabels(z, component)},
+			Name: name, Namespace: z.Namespace, Labels: r.resourceLabels(z, component),
 			Spec: corev1.ServiceSpec{
 				Type:     corev1.ServiceTypeClusterIP,
 				Selector: map[string]string{appNameLabel: name},
@@ -365,11 +365,9 @@ func (r *ZabbixInstanceReconciler) generateDeployment(deploymentType string, nam
 		startupProbe = zabbixStartupProbe(deploymentType)
 	}
 	return &appsv1.Deployment{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      name + "-" + deploymentType,
-			Namespace: ns,
-			Labels:    r.getLabels(deploymentType, name),
-		},
+		Name:      name + "-" + deploymentType,
+		Namespace: ns,
+		Labels:    r.getLabels(deploymentType, name),
 		Spec: appsv1.DeploymentSpec{
 			Replicas: new(int32(1)),
 			Selector: &metav1.LabelSelector{
@@ -518,9 +516,8 @@ func (r *ZabbixInstanceReconciler) mapReferenceToInstances(kind string) handler.
 			for _, target := range group.Status.Targets {
 				status := target.GetTargetStatus()
 				if status.Name != "" && status.Namespace != "" {
-					requests = append(requests, reconcile.Request{NamespacedName: client.ObjectKey{
-						Namespace: status.Namespace, Name: status.Name,
-					}})
+					requests = append(requests, reconcile.Request{
+						Namespace: status.Namespace, Name: status.Name})
 				}
 			}
 			if name := group.Spec.UserDirectoryName; name != "" {

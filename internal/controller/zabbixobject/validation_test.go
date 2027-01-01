@@ -162,7 +162,7 @@ const opsGroup = "ops"
 
 var _ = DescribeTable("ZabbixUser API token validation",
 	func(name string, tokens []zabbixv1.ZabbixUserAPIToken, valid bool) {
-		expectValid(&zabbixv1.ZabbixUser{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: zabbixv1.ZabbixUserSpec{
+		expectValid(&zabbixv1.ZabbixUser{Name: name, Spec: zabbixv1.ZabbixUserSpec{
 			ZabbixSyncSpec: syncSpec, Username: "alice", RoleRef: zabbixv1.ZabbixRoleReference{Name: "operators"},
 			UserGroupRefs: []zabbixv1.ZabbixUserGroupReference{{Name: opsGroup}}, APITokens: tokens,
 		}}, valid)
@@ -278,8 +278,8 @@ var _ = Describe("ZabbixAction eventSource", func() {
 var _ = DescribeTable("ZabbixInstance authentication validation",
 	func(authentication *zabbixv1.ZabbixAuthentication, valid bool) {
 		object := &zabbixv1.ZabbixInstance{
-			ObjectMeta: metav1.ObjectMeta{GenerateName: "validation-", Namespace: "default"},
-			Spec:       zabbixv1.ZabbixInstanceSpec{Authentication: authentication},
+			GenerateName: "validation-", Namespace: "default",
+			Spec: zabbixv1.ZabbixInstanceSpec{Authentication: authentication},
 		}
 		expectValid(object, valid)
 	},

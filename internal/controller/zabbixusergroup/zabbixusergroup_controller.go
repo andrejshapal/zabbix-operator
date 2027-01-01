@@ -64,8 +64,8 @@ var controller = &zabbixobject.Controller[*zabbixv1.ZabbixUserGroup, zabbixv1.Za
 	NewObject: func() *zabbixv1.ZabbixUserGroup { return &zabbixv1.ZabbixUserGroup{} },
 	NewList:   func() client.ObjectList { return &zabbixv1.ZabbixUserGroupList{} },
 	Watches: []zabbixobject.Watch{
-		{Object: &zabbixv1.ZabbixHostGroup{}, Index: zabbixobject.Index{Name: hostGroupRefIndex, Extract: indexHostGroupRefs}},
-		{Object: &zabbixv1.ZabbixTemplateGroup{}, Index: zabbixobject.Index{Name: templateGroupRefIndex, Extract: indexTemplateGroupRefs}},
+		{Object: &zabbixv1.ZabbixHostGroup{}, Name: hostGroupRefIndex, Extract: indexHostGroupRefs},
+		{Object: &zabbixv1.ZabbixTemplateGroup{}, Name: templateGroupRefIndex, Extract: indexTemplateGroupRefs},
 	},
 	Desired:            desired,
 	ObjectName:         func(group *zabbixv1.ZabbixUserGroup) string { return group.Spec.Name },

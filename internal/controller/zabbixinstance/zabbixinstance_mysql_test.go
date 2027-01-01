@@ -24,7 +24,6 @@ import (
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
@@ -43,21 +42,19 @@ var _ = Describe("ZabbixInstance MySQL", func() {
 
 	BeforeEach(func() {
 		instance := &zabbixv1.ZabbixInstance{
-			ObjectMeta: metav1.ObjectMeta{
-				Name:      resourceName,
-				Namespace: resourceNamespace,
-			},
+			Name:      resourceName,
+			Namespace: resourceNamespace,
 		}
 		Expect(k8sClient.Create(ctx, instance)).To(Succeed())
 	})
 
 	AfterEach(func() {
 		for _, obj := range []client.Object{
-			&appsv1.StatefulSet{ObjectMeta: metav1.ObjectMeta{Name: resourceName + "-mysql", Namespace: resourceNamespace}},
-			&corev1.Service{ObjectMeta: metav1.ObjectMeta{Name: resourceName + "-mysql", Namespace: resourceNamespace}},
-			&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: resourceName + "-mysql-config", Namespace: resourceNamespace}},
-			&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: resourceName + "-mysql", Namespace: resourceNamespace}},
-			&zabbixv1.ZabbixInstance{ObjectMeta: metav1.ObjectMeta{Name: resourceName, Namespace: resourceNamespace}},
+			&appsv1.StatefulSet{Name: resourceName + "-mysql", Namespace: resourceNamespace},
+			&corev1.Service{Name: resourceName + "-mysql", Namespace: resourceNamespace},
+			&corev1.ConfigMap{Name: resourceName + "-mysql-config", Namespace: resourceNamespace},
+			&corev1.Secret{Name: resourceName + "-mysql", Namespace: resourceNamespace},
+			&zabbixv1.ZabbixInstance{Name: resourceName, Namespace: resourceNamespace},
 		} {
 			err := k8sClient.Delete(ctx, obj)
 			Expect(err == nil || apierrors.IsNotFound(err)).To(BeTrue(), "delete %T: %v", obj, err)

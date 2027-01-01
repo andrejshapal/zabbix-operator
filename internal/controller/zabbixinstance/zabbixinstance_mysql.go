@@ -38,7 +38,7 @@ func (r *ZabbixInstanceReconciler) reconcileMySQL(ctx context.Context, z *zabbix
 	name := z.Name + "-mysql"
 	labels := r.resourceLabels(z, componentMySQL)
 
-	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: z.Namespace}}
+	secret := &corev1.Secret{Name: name, Namespace: z.Namespace}
 	_, err := controllerutil.CreateOrUpdate(ctx, r.Client, secret, func() error {
 		if secret.Data == nil {
 			secret.Data = make(map[string][]byte)
@@ -60,7 +60,7 @@ func (r *ZabbixInstanceReconciler) reconcileMySQL(ctx context.Context, z *zabbix
 		return fmt.Errorf("reconcile MySQL credentials Secret: %w", err)
 	}
 
-	configMap := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: name + "-config", Namespace: z.Namespace}}
+	configMap := &corev1.ConfigMap{Name: name + "-config", Namespace: z.Namespace}
 	_, err = controllerutil.CreateOrUpdate(ctx, r.Client, configMap, func() error {
 		configMap.Data = envValues(mysqlDatabaseConfig())
 		configMap.Labels = labels
@@ -71,7 +71,7 @@ func (r *ZabbixInstanceReconciler) reconcileMySQL(ctx context.Context, z *zabbix
 	}
 
 	service := &corev1.Service{
-		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: z.Namespace, Labels: labels},
+		Name: name, Namespace: z.Namespace, Labels: labels,
 		Spec: corev1.ServiceSpec{
 			Type:     corev1.ServiceTypeClusterIP,
 			Selector: map[string]string{appNameLabel: name},
@@ -94,7 +94,7 @@ func (r *ZabbixInstanceReconciler) reconcileMySQL(ctx context.Context, z *zabbix
 		storageSizeGi = 1
 	}
 	statefulSet := &appsv1.StatefulSet{
-		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: z.Namespace, Labels: labels},
+		Name: name, Namespace: z.Namespace, Labels: labels,
 		Spec: appsv1.StatefulSetSpec{
 			Replicas:    new(int32(1)),
 			ServiceName: name,
@@ -115,7 +115,7 @@ func (r *ZabbixInstanceReconciler) reconcileMySQL(ctx context.Context, z *zabbix
 					StartupProbe:    mysqlStartupProbe(),
 					EnvFrom: []corev1.EnvFromSource{{
 						ConfigMapRef: &corev1.ConfigMapEnvSource{
-							LocalObjectReference: corev1.LocalObjectReference{Name: name + "-config"},
+							Name: name + "-config",
 						},
 					}},
 					Args: []string{
@@ -128,7 +128,7 @@ func (r *ZabbixInstanceReconciler) reconcileMySQL(ctx context.Context, z *zabbix
 				}}},
 			},
 			VolumeClaimTemplates: []corev1.PersistentVolumeClaim{{
-				ObjectMeta: metav1.ObjectMeta{Name: "mysql-data"},
+				Name: "mysql-data",
 				Spec: corev1.PersistentVolumeClaimSpec{
 					AccessModes:      []corev1.PersistentVolumeAccessMode{corev1.ReadWriteOnce},
 					StorageClassName: mysql.StorageClassName,
@@ -147,9 +147,9 @@ func (r *ZabbixInstanceReconciler) reconcileMySQL(ctx context.Context, z *zabbix
 
 func (r *ZabbixInstanceReconciler) deleteMySQLResources(ctx context.Context, z *zabbixv1.ZabbixInstance) error {
 	for _, obj := range []client.Object{
-		&appsv1.StatefulSet{ObjectMeta: metav1.ObjectMeta{Name: z.Name + "-mysql", Namespace: z.Namespace}},
-		&corev1.Service{ObjectMeta: metav1.ObjectMeta{Name: z.Name + "-mysql", Namespace: z.Namespace}},
-		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: z.Name + "-mysql-config", Namespace: z.Namespace}},
+		&appsv1.StatefulSet{Name: z.Name + "-mysql", Namespace: z.Namespace},
+		&corev1.Service{Name: z.Name + "-mysql", Namespace: z.Namespace},
+		&corev1.ConfigMap{Name: z.Name + "-mysql-config", Namespace: z.Namespace},
 	} {
 		key := client.ObjectKeyFromObject(obj)
 		if err := r.Get(ctx, key, obj); err != nil {
@@ -201,8 +201,8 @@ func secretEnvVar(name, secretName, key string) corev1.EnvVar {
 		Name: name,
 		ValueFrom: &corev1.EnvVarSource{
 			SecretKeyRef: &corev1.SecretKeySelector{
-				LocalObjectReference: corev1.LocalObjectReference{Name: secretName},
-				Key:                  key,
+				Name: secretName,
+				Key:  key,
 			},
 		},
 	}
@@ -220,10 +220,8 @@ func generatePassword() ([]byte, error) {
 
 func mysqlProbe() *corev1.Probe {
 	return &corev1.Probe{
-		ProbeHandler: corev1.ProbeHandler{
-			Exec: &corev1.ExecAction{
-				Command: []string{"mysqladmin", "ping", "-h", "127.0.0.1"},
-			},
+		Exec: &corev1.ExecAction{
+			Command: []string{"mysqladmin", "ping", "-h", "127.0.0.1"},
 		},
 	}
 }

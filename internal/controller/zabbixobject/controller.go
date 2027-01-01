@@ -98,16 +98,14 @@ func (c *Controller[T, S]) Reconciler(options zabbixsync.Options) *zabbixsync.Re
 				return nil, err
 			}
 			return &Handler[T, S]{
-				Kind: c.Kind,
-				API:  NewAPI(caller, c.Kind),
-				Context: Context{
-					Caller:            caller,
-					Resolver:          &Resolver{Reader: options.Client, Instance: instance},
-					Reader:            options.Client,
-					Client:            options.Client,
-					OperatorNamespace: options.OperatorNamespace,
-					ChecksumKey:       token,
-				},
+				Kind:               c.Kind,
+				API:                NewAPI(caller, c.Kind),
+				Caller:             caller,
+				Resolver:           &Resolver{Reader: options.Client, Instance: instance},
+				Reader:             options.Client,
+				Client:             options.Client,
+				OperatorNamespace:  options.OperatorNamespace,
+				ChecksumKey:        token,
 				Desired:            c.Desired,
 				Name:               c.ObjectName,
 				ID:                 c.ID,

@@ -80,7 +80,7 @@ func specPatch(fields map[string]any) map[string]any {
 
 func newZabbixInstance(name string, labels map[string]string) *zabbixV1.ZabbixInstance {
 	return &zabbixV1.ZabbixInstance{
-		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: namespace, Labels: labels},
+		Name: name, Namespace: namespace, Labels: labels,
 		Spec: zabbixV1.ZabbixInstanceSpec{
 			MySQL: &zabbixV1.ZabbixMySQL{Enabled: true},
 		},
@@ -90,7 +90,7 @@ func newZabbixInstance(name string, labels map[string]string) *zabbixV1.ZabbixIn
 // Mimics hostgate role
 func newTestRole() *zabbixV1.ZabbixRole {
 	return &zabbixV1.ZabbixRole{
-		ObjectMeta: metav1.ObjectMeta{Name: testRoleName},
+		Name: testRoleName,
 		Spec: zabbixV1.ZabbixRoleSpec{
 			Name:            testRoleName,
 			Type:            zabbixV1.ZabbixUserTypeAdmin,
@@ -172,7 +172,7 @@ func newTestRole() *zabbixV1.ZabbixRole {
 
 func newTestGroup() *zabbixV1.ZabbixUserGroup {
 	return &zabbixV1.ZabbixUserGroup{
-		ObjectMeta: metav1.ObjectMeta{Name: testGroupName},
+		Name: testGroupName,
 		Spec: zabbixV1.ZabbixUserGroupSpec{
 			Name:           testGroupName,
 			ZabbixSyncSpec: zabbixV1.ZabbixSyncSpec{ZabbixInstanceSelector: testSelector()},
@@ -183,7 +183,7 @@ func newTestGroup() *zabbixV1.ZabbixUserGroup {
 
 func newUserSecret() *coreV1.Secret {
 	return &coreV1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: userSecretName, Namespace: operatorNamespace},
+		Name: userSecretName, Namespace: operatorNamespace,
 		StringData: map[string]string{userPasswordKey: userPassword},
 	}
 }
@@ -191,7 +191,7 @@ func newUserSecret() *coreV1.Secret {
 // Mimics hostgate user
 func newTestUser() *zabbixV1.ZabbixUser {
 	return &zabbixV1.ZabbixUser{
-		ObjectMeta: metav1.ObjectMeta{Name: testUserName},
+		Name: testUserName,
 		Spec: zabbixV1.ZabbixUserSpec{
 			ZabbixSyncSpec: zabbixV1.ZabbixSyncSpec{ZabbixInstanceSelector: testSelector()},
 			Username:       testUserName,

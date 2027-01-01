@@ -370,25 +370,21 @@ func ZabbixClientWithOperatorTokenFromSecret(ctx context.Context, t *testing.T,
 
 func historyParams(itemIds []string) gozabbix.HistoryGetParams {
 	return gozabbix.HistoryGetParams{
-		GetParams: gozabbix.GetParams{
-			Output:    zabbixobject.Extend,
-			Limit:     1,
-			SortField: []string{"clock"},
-			SortOrder: []string{"DESC"},
-		},
-		ItemIDs: itemIds,
-		History: &[]int{4}[0],
+		Output:    zabbixobject.Extend,
+		Limit:     1,
+		SortField: []string{"clock"},
+		SortOrder: []string{"DESC"},
+		ItemIDs:   itemIds,
+		History:   &[]int{4}[0],
 	}
 }
 
 func mediaTypeTest(client *gozabbix.Client, ctx context.Context,
 	mediaTypeNames []string, expectedCount int) error {
 	params := gozabbix.MediaTypeGetParams{
-		GetParams: gozabbix.GetParams{
-			Output: zabbixobject.Extend,
-			Filter: map[string]any{
-				zabbixobject.NameProperty: mediaTypeNames,
-			},
+		Output: zabbixobject.Extend,
+		Filter: map[string]any{
+			zabbixobject.NameProperty: mediaTypeNames,
 		},
 	}
 	medias, err := client.MediaType().Get(ctx, params)

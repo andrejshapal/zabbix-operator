@@ -46,7 +46,7 @@ var _ = Describe("ZabbixProxy Controller", func() {
 		err := k8sClient.Get(ctx, key, resource)
 		if apierrors.IsNotFound(err) {
 			resource = &zabbixv1.ZabbixProxy{
-				ObjectMeta: metav1.ObjectMeta{Name: resourceName},
+				Name: resourceName,
 				Spec: zabbixv1.ZabbixProxySpec{
 					ZabbixSyncSpec: syncSpec,
 					Name:           "proxy-a",
@@ -91,7 +91,7 @@ var _ = Describe("ZabbixProxy Controller", func() {
 	DescribeTable("validates the proxy properties",
 		func(mutate func(*zabbixv1.ZabbixProxySpec), valid bool) {
 			resource := &zabbixv1.ZabbixProxy{
-				ObjectMeta: metav1.ObjectMeta{GenerateName: "validation-"},
+				GenerateName: "validation-",
 				Spec: zabbixv1.ZabbixProxySpec{
 					ZabbixSyncSpec: syncSpec,
 					Name:           "Validation",

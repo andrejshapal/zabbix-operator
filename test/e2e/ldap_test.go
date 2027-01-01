@@ -25,7 +25,6 @@ import (
 
 	"golang.org/x/sync/errgroup"
 	coreV1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/e2e-framework/klient/k8s"
 	"sigs.k8s.io/e2e-framework/pkg/envconf"
 	"sigs.k8s.io/e2e-framework/pkg/features"
@@ -44,7 +43,7 @@ const (
 
 func newDeprovisionedGroup() *zabbixV1.ZabbixUserGroup {
 	return &zabbixV1.ZabbixUserGroup{
-		ObjectMeta: metav1.ObjectMeta{Name: deprovisionedGroup},
+		Name: deprovisionedGroup,
 		Spec: zabbixV1.ZabbixUserGroupSpec{
 			Name:           deprovisionedGroup,
 			ZabbixSyncSpec: zabbixV1.ZabbixSyncSpec{ZabbixInstanceSelector: testSelector()},
@@ -55,7 +54,7 @@ func newDeprovisionedGroup() *zabbixV1.ZabbixUserGroup {
 
 func newLdapSecret() *coreV1.Secret {
 	return &coreV1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: ldapSecretName, Namespace: namespace},
+		Name: ldapSecretName, Namespace: namespace,
 		StringData: map[string]string{ldapPasswordKey: ldapPassword},
 	}
 }
@@ -63,8 +62,8 @@ func newLdapSecret() *coreV1.Secret {
 func TestLdap(t *testing.T) {
 	var (
 		zabbix = &zabbixV1.ZabbixInstance{
-			ObjectMeta: metav1.ObjectMeta{Name: "ldap-zabbix",
-				Namespace: namespace, Labels: map[string]string{selectorLabel: selected}},
+			Name:      "ldap-zabbix",
+			Namespace: namespace, Labels: map[string]string{selectorLabel: selected},
 			Spec: zabbixV1.ZabbixInstanceSpec{
 				MySQL: &zabbixV1.ZabbixMySQL{Enabled: true},
 				Authentication: &zabbixV1.ZabbixAuthentication{
@@ -87,18 +86,16 @@ func TestLdap(t *testing.T) {
 								SearchAttribute: "mail",
 								Description:     "LDAP server used for Zabbix Authentication",
 								Provisioning: &zabbixV1.ZabbixLDAPProvisioning{
-									ZabbixProvisioningMapping: zabbixV1.ZabbixProvisioningMapping{
-										Groups: []zabbixV1.ZabbixProvisionGroup{
-											{Name: "*",
-												RoleRef: zabbixV1.ZabbixRoleReference{
-													Name: testRoleName,
-												},
-												UserGroupRefs: []zabbixV1.ZabbixUserGroupReference{
-													{Name: testGroupName},
-												}},
-										},
-										Media: []zabbixV1.ZabbixProvisionMedia{},
+									Groups: []zabbixV1.ZabbixProvisionGroup{
+										{Name: "*",
+											RoleRef: zabbixV1.ZabbixRoleReference{
+												Name: testRoleName,
+											},
+											UserGroupRefs: []zabbixV1.ZabbixUserGroupReference{
+												{Name: testGroupName},
+											}},
 									},
+									Media:           []zabbixV1.ZabbixProvisionMedia{},
 									GroupName:       "ou",
 									GroupMembership: "memberOf",
 									UserName:        "givenName",
@@ -106,10 +103,8 @@ func TestLdap(t *testing.T) {
 								},
 
 								BindPasswordSecretKeyRef: &coreV1.SecretKeySelector{
-									LocalObjectReference: coreV1.LocalObjectReference{
-										Name: ldapSecretName,
-									},
-									Key: ldapPasswordKey,
+									Name: ldapSecretName,
+									Key:  ldapPasswordKey,
 								},
 							},
 						},

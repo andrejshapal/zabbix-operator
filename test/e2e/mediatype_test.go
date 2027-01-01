@@ -30,7 +30,6 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 	"golang.org/x/sync/errgroup"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/e2e-framework/klient/k8s"
 	"sigs.k8s.io/e2e-framework/pkg/envconf"
 	"sigs.k8s.io/e2e-framework/pkg/features"
@@ -51,7 +50,7 @@ func TestMediaType(t *testing.T) {
 		zabbixA        = newZabbixInstance(zabbixAName, map[string]string{selectorLabel: selected})
 		zabbixB        = newZabbixInstance(zabbixBName, map[string]string{selectorLabel: notSelected})
 		emailMediaType = &zabbixV1.ZabbixMediaType{
-			ObjectMeta: metav1.ObjectMeta{Name: emailMediaTypeName},
+			Name: emailMediaTypeName,
 			Spec: zabbixV1.ZabbixMediaTypeSpec{
 				ZabbixSyncSpec:     zabbixV1.ZabbixSyncSpec{ZabbixInstanceSelector: testSelector()},
 				Name:               emailMediaTypeName,
@@ -65,7 +64,7 @@ func TestMediaType(t *testing.T) {
 			},
 		}
 		webhookMediaType = &zabbixV1.ZabbixMediaType{
-			ObjectMeta: metav1.ObjectMeta{Name: webhookMediaTypeName},
+			Name: webhookMediaTypeName,
 			Spec: zabbixV1.ZabbixMediaTypeSpec{
 				ZabbixSyncSpec: zabbixV1.ZabbixSyncSpec{ZabbixInstanceSelector: testSelector()},
 				Name:           webhookMediaTypeName,

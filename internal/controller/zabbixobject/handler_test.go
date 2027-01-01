@@ -38,9 +38,9 @@ type target struct {
 
 func newHandler(server *fakezabbix.Server) *zabbixobject.Handler[spec, target] {
 	return &zabbixobject.Handler[spec, target]{
-		Kind:    testKind,
-		API:     zabbixobject.NewAPI(server, testKind),
-		Context: zabbixobject.Context{Caller: server, ChecksumKey: "token"},
+		Kind:   testKind,
+		API:    zabbixobject.NewAPI(server, testKind),
+		Caller: server, ChecksumKey: "token",
 		Desired: func(_ context.Context, _ *zabbixobject.Context, s spec) (*zabbixobject.Desired, error) {
 			desired := &zabbixobject.Desired{
 				Name:         s.name,

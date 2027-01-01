@@ -42,7 +42,7 @@ var _ = Describe("ZabbixTemplateGroup Controller", func() {
 		err := k8sClient.Get(ctx, key, resource)
 		if apierrors.IsNotFound(err) {
 			resource = &zabbixv1.ZabbixTemplateGroup{
-				ObjectMeta: metav1.ObjectMeta{Name: resourceName},
+				Name: resourceName,
 				Spec: zabbixv1.ZabbixGroupSpec{
 					Name: "Linux templates",
 					UUID: "00000000000000000000000000000002",

@@ -129,7 +129,7 @@ func (a *fakeAPI) Delete(_ context.Context, proxyID string) error {
 
 func testProxy(mutate ...func(*zabbixv1.ZabbixProxy)) *zabbixv1.ZabbixProxy {
 	proxy := &zabbixv1.ZabbixProxy{
-		ObjectMeta: metav1.ObjectMeta{Name: "a", Finalizers: []string{proxyFinalizer}},
+		Name: "a", Finalizers: []string{proxyFinalizer},
 		Spec: zabbixv1.ZabbixProxySpec{
 			ZabbixSyncSpec: zabbixv1.ZabbixSyncSpec{
 				ZabbixInstanceSelector: metav1.LabelSelector{MatchLabels: map[string]string{"zabbix": "production"}},
@@ -161,28 +161,27 @@ func withProxyGroup(proxy *zabbixv1.ZabbixProxy) {
 
 func pskSecret(identity, psk string) *corev1.Secret {
 	return &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: testPSKSecret, Namespace: testOperatorNS},
-		Data:       map[string][]byte{keyIdentity: []byte(identity), keyPSK: []byte(psk)},
+		Name: testPSKSecret, Namespace: testOperatorNS,
+		Data: map[string][]byte{keyIdentity: []byte(identity), keyPSK: []byte(psk)},
 	}
 }
 
 func readyProxyGroup(groupID string) *zabbixv1.ZabbixProxyGroup {
-	group := &zabbixv1.ZabbixProxyGroup{ObjectMeta: metav1.ObjectMeta{Name: testProxyGroup}}
+	group := &zabbixv1.ZabbixProxyGroup{Name: testProxyGroup}
 	if groupID != "" {
 		group.Status.Targets = []zabbixv1.ZabbixGroupTargetStatus{{
-			ZabbixTargetStatus: zabbixv1.ZabbixTargetStatus{Name: testInstance, Namespace: testNamespace, Ready: true},
-			GroupID:            groupID,
+			Name: testInstance, Namespace: testNamespace, Ready: true,
+			GroupID: groupID,
 		}}
 	}
 	return group
 }
 
 func baseObjects(objects ...client.Object) []client.Object {
-	instance := &zabbixv1.ZabbixInstance{ObjectMeta: metav1.ObjectMeta{
-		Name: testInstance, Namespace: testNamespace, Labels: map[string]string{"zabbix": "production"},
-	}}
+	instance := &zabbixv1.ZabbixInstance{
+		Name: testInstance, Namespace: testNamespace, Labels: map[string]string{"zabbix": "production"}}
 	secret := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: zabbixapi.OperatorSecretName(testInstance), Namespace: testNamespace},
+		Name: zabbixapi.OperatorSecretName(testInstance), Namespace: testNamespace,
 		Data: map[string][]byte{
 			zabbixapi.OperatorAPITokenKey:   []byte("token"),
 			zabbixapi.OperatorConfiguredKey: []byte("true"),
@@ -217,7 +216,7 @@ func newTestReconciler(t *testing.T, api *fakeAPI, objects ...client.Object) (*Z
 
 func reconcileProxy(t *testing.T, reconciler *ZabbixProxyReconciler) error {
 	t.Helper()
-	_, err := reconciler.Reconcile(context.Background(), reconcile.Request{NamespacedName: client.ObjectKey{Name: "a"}})
+	_, err := reconciler.Reconcile(context.Background(), reconcile.Request{Name: "a"})
 	return err
 }
 
@@ -340,7 +339,7 @@ func TestReconcileProxy(t *testing.T) {
 			proxy: testProxy(withPSK),
 			objects: []client.Object{pskSecret(testPSKIdentity, testPSK+"\n"),
 				// A Secret with the same name in another namespace is ignored.
-				&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: testPSKSecret, Namespace: testNamespace}}},
+				&corev1.Secret{Name: testPSKSecret, Namespace: testNamespace}},
 			wantCreate: Proxy{
 				fieldName: testName, fieldProxyGroupID: "0", fieldOperatingMode: modeActive, fieldDescription: testDescription,
 				fieldAllowed: testAllowed, fieldTLSAccept: "2", fieldCustomTimeouts: "0",
@@ -354,8 +353,8 @@ func TestReconcileProxy(t *testing.T) {
 			api := newFakeAPI(test.existing...)
 			if test.wantProxyID == testProxyID {
 				test.proxy.Status.Targets = []zabbixv1.ZabbixProxyTargetStatus{{
-					ZabbixTargetStatus: zabbixv1.ZabbixTargetStatus{Name: testInstance, Namespace: testNamespace},
-					ProxyID:            testProxyID,
+					Name: testInstance, Namespace: testNamespace,
+					ProxyID: testProxyID,
 				}}
 			}
 			reconciler, kubeClient := newTestReconciler(t, api, baseObjects(append(test.objects, test.proxy)...)...)
@@ -471,7 +470,7 @@ func TestReconcileProxyDependencyNotReady(t *testing.T) {
 			objects: []client.Object{notReadyGroup}, wantMessage: `ZabbixProxyGroup "eu" is not ready`},
 		{name: "missing PSK Secret", proxy: testProxy(withPSK), wantMessage: "Secret zabbix-operator/proxy-psk does not exist"},
 		{name: "missing PSK key", proxy: testProxy(withPSK),
-			objects:     []client.Object{&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: testPSKSecret, Namespace: testOperatorNS}}},
+			objects:     []client.Object{&corev1.Secret{Name: testPSKSecret, Namespace: testOperatorNS}},
 			wantMessage: `has no key "identity"`},
 		{name: "invalid PSK", proxy: testProxy(withPSK), objects: []client.Object{pskSecret(testPSKIdentity, "not-hex")},
 			wantMessage: "must have 32-512 hexadecimal digits"},
@@ -505,8 +504,8 @@ func TestReconcileProxyDeletion(t *testing.T) {
 	api := newFakeAPI(activeProxy(nil))
 	proxy := testProxy()
 	proxy.Status.Targets = []zabbixv1.ZabbixProxyTargetStatus{{
-		ZabbixTargetStatus: zabbixv1.ZabbixTargetStatus{Name: testInstance, Namespace: testNamespace},
-		ProxyID:            testProxyID,
+		Name: testInstance, Namespace: testNamespace,
+		ProxyID: testProxyID,
 	}}
 	reconciler, kubeClient := newTestReconciler(t, api, baseObjects(proxy)...)
 	if err := kubeClient.Delete(context.Background(), getProxy(t, kubeClient)); err != nil {
@@ -529,7 +528,7 @@ func TestMapDependencies(t *testing.T) {
 	other.Name = "other"
 	reconciler, _ := newTestReconciler(t, newFakeAPI(), testProxy(withProxyGroup, withPSK), other)
 	ctx := context.Background()
-	want := []reconcile.Request{{NamespacedName: client.ObjectKey{Name: "a"}}}
+	want := []reconcile.Request{{Name: "a"}}
 
 	if got := reconciler.mapProxyGroup(ctx, readyProxyGroup("")); len(got) != 1 || got[0] != want[0] {
 		t.Fatalf("mapProxyGroup() = %v, want %v", got, want)

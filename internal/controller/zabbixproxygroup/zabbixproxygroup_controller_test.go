@@ -42,7 +42,7 @@ var _ = Describe("ZabbixProxyGroup Controller", func() {
 		err := k8sClient.Get(ctx, key, resource)
 		if apierrors.IsNotFound(err) {
 			resource = &zabbixv1.ZabbixProxyGroup{
-				ObjectMeta: metav1.ObjectMeta{Name: resourceName},
+				Name: resourceName,
 				Spec: zabbixv1.ZabbixProxyGroupSpec{
 					Name: "EU proxies",
 					ZabbixSyncSpec: zabbixv1.ZabbixSyncSpec{
@@ -81,7 +81,7 @@ var _ = Describe("ZabbixProxyGroup Controller", func() {
 	DescribeTable("validates the proxy group properties",
 		func(failoverDelay, minOnline string, valid bool) {
 			resource := &zabbixv1.ZabbixProxyGroup{
-				ObjectMeta: metav1.ObjectMeta{GenerateName: "validation-"},
+				GenerateName: "validation-",
 				Spec: zabbixv1.ZabbixProxyGroupSpec{
 					Name:          "Validation",
 					FailoverDelay: failoverDelay,

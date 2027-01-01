@@ -314,7 +314,7 @@ func TestReconcileTokensAfterInstanceRemoval(t *testing.T) {
 	if tokenSecret(t, r.Client) == nil {
 		t.Fatal("missing initial Secret")
 	}
-	instance := &zabbixv1.ZabbixInstance{ObjectMeta: metav1.ObjectMeta{Name: fz.InstanceName, Namespace: fz.InstanceNamespace}}
+	instance := &zabbixv1.ZabbixInstance{Name: fz.InstanceName, Namespace: fz.InstanceNamespace}
 	if err := r.Delete(t.Context(), instance); err != nil {
 		t.Fatal(err)
 	}
@@ -339,9 +339,8 @@ func TestReconcileUserAPITokensDeletesSecret(t *testing.T) {
 }
 
 func TestReconcileUserAPITokensForeignSecret(t *testing.T) {
-	foreign := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{
-		Name: fz.InstanceName + "-" + fz.ResourceName + apiTokenSecretSuffix, Namespace: fz.InstanceNamespace,
-	}, Data: map[string][]byte{tokenCI: []byte("keep")}}
+	foreign := &corev1.Secret{
+		Name: fz.InstanceName + "-" + fz.ResourceName + apiTokenSecretSuffix, Namespace: fz.InstanceNamespace, Data: map[string][]byte{tokenCI: []byte("keep")}}
 	server, reconciler := setupTokens(t, append(dependencies(), tokenUser(defaultTokens()...), foreign)...)
 	if err := fz.Reconcile(t, reconciler); err == nil {
 		t.Fatal("expected an error for a Secret of another owner")

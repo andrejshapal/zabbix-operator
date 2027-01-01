@@ -164,8 +164,8 @@ func (a *fakeAPI) Delete(_ context.Context, templateID string) error {
 
 func secret(password string) *corev1.Secret {
 	return &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: testSecret, Namespace: testOperatorNS},
-		Data:       map[string][]byte{"password": []byte(password)},
+		Name: testSecret, Namespace: testOperatorNS,
+		Data: map[string][]byte{"password": []byte(password)},
 	}
 }
 
@@ -174,7 +174,7 @@ func readyTarget() zabbixv1.ZabbixTargetStatus {
 }
 
 func templateGroup(zabbixName string, ready bool) *zabbixv1.ZabbixTemplateGroup {
-	group := &zabbixv1.ZabbixTemplateGroup{ObjectMeta: metav1.ObjectMeta{Name: sampleGroup}}
+	group := &zabbixv1.ZabbixTemplateGroup{Name: sampleGroup}
 	group.Spec.Name = zabbixName
 	if ready {
 		group.Status.Targets = []zabbixv1.ZabbixGroupTargetStatus{{ZabbixTargetStatus: readyTarget(), GroupID: "3"}}
@@ -183,14 +183,14 @@ func templateGroup(zabbixName string, ready bool) *zabbixv1.ZabbixTemplateGroup 
 }
 
 func hostGroup(zabbixName string) *zabbixv1.ZabbixHostGroup {
-	group := &zabbixv1.ZabbixHostGroup{ObjectMeta: metav1.ObjectMeta{Name: sampleHostGroup}}
+	group := &zabbixv1.ZabbixHostGroup{Name: sampleHostGroup}
 	group.Spec.Name = zabbixName
 	group.Status.Targets = []zabbixv1.ZabbixGroupTargetStatus{{ZabbixTargetStatus: readyTarget(), GroupID: "4"}}
 	return group
 }
 
 func linked(ready bool) *zabbixv1.ZabbixTemplate {
-	template := &zabbixv1.ZabbixTemplate{ObjectMeta: metav1.ObjectMeta{Name: linkedName}}
+	template := &zabbixv1.ZabbixTemplate{Name: linkedName}
 	template.Spec.Template = linkedTemplate
 	template.Spec.TemplateGroupRefs = []zabbixv1.ZabbixTemplateGroupReference{{Name: sampleGroup}}
 	if ready {
@@ -220,11 +220,10 @@ func testTemplate(t *testing.T, mutate ...func(*zabbixv1.ZabbixTemplate)) *zabbi
 }
 
 func baseObjects(objects ...client.Object) []client.Object {
-	instance := &zabbixv1.ZabbixInstance{ObjectMeta: metav1.ObjectMeta{
-		Name: testInstance, Namespace: testNamespace, Labels: map[string]string{"zabbix": "production"},
-	}}
+	instance := &zabbixv1.ZabbixInstance{
+		Name: testInstance, Namespace: testNamespace, Labels: map[string]string{"zabbix": "production"}}
 	tokenSecret := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: zabbixapi.OperatorSecretName(testInstance), Namespace: testNamespace},
+		Name: zabbixapi.OperatorSecretName(testInstance), Namespace: testNamespace,
 		Data: map[string][]byte{
 			zabbixapi.OperatorAPITokenKey:   []byte("token"),
 			zabbixapi.OperatorConfiguredKey: []byte("true"),
@@ -260,7 +259,7 @@ func newTestReconciler(t *testing.T, api *fakeAPI, objects ...client.Object) (*Z
 
 func reconcileTemplate(t *testing.T, reconciler *ZabbixTemplateReconciler, name string) error {
 	t.Helper()
-	_, err := reconciler.Reconcile(context.Background(), reconcile.Request{NamespacedName: client.ObjectKey{Name: name}})
+	_, err := reconciler.Reconcile(context.Background(), reconcile.Request{Name: name})
 	return err
 }
 
@@ -505,8 +504,8 @@ func TestReconcileTemplateDeletion(t *testing.T) {
 			template := testTemplate(t)
 			api.templates[testTemplateID] = &Template{TemplateID: testTemplateID, UUID: TemplateUUID(template), Host: "renamed"}
 			template.Status.Targets = []zabbixv1.ZabbixTemplateTargetStatus{{
-				ZabbixTargetStatus: zabbixv1.ZabbixTargetStatus{Name: testInstance, Namespace: testNamespace},
-				TemplateID:         test.templateID,
+				Name: testInstance, Namespace: testNamespace,
+				TemplateID: test.templateID,
 			}}
 			reconciler, kubeClient := newTestReconciler(t, api, baseObjects(template)...)
 			if err := kubeClient.Delete(context.Background(), getTemplate(t, kubeClient, template.Name)); err != nil {

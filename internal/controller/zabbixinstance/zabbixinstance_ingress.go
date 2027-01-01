@@ -83,19 +83,15 @@ func (r *ZabbixInstanceReconciler) generateWebIngress(z *zabbixv1.ZabbixInstance
 		}
 		rules = append(rules, networkingv1.IngressRule{
 			Host: host.Host,
-			IngressRuleValue: networkingv1.IngressRuleValue{
-				HTTP: &networkingv1.HTTPIngressRuleValue{Paths: paths},
-			},
+			HTTP: &networkingv1.HTTPIngressRuleValue{Paths: paths},
 		})
 	}
 
 	ingress := &networkingv1.Ingress{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:        webIngressName(z),
-			Namespace:   z.Namespace,
-			Labels:      r.resourceLabels(z, componentWeb),
-			Annotations: maps.Clone(config.Annotations),
-		},
+		Name:        webIngressName(z),
+		Namespace:   z.Namespace,
+		Labels:      r.resourceLabels(z, componentWeb),
+		Annotations: maps.Clone(config.Annotations),
 		Spec: networkingv1.IngressSpec{
 			IngressClassName: config.IngressClassName,
 			Rules:            rules,
