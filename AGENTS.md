@@ -353,6 +353,10 @@ make docker-build docker-push IMG=$IMG
 - **controller-tools**: https://github.com/kubernetes-sigs/controller-tools
 - **Kubebuilder Repo**: https://github.com/kubernetes-sigs/kubebuilder
 
+### Qualification Work Document
+- **Working Google Doc ("Zabbix Operators")**: https://docs.google.com/document/d/1jW4sePwOxhCTAAs0CIL-BPr3hJHvP6RyiYm4sYrDPCQ (document ID `1jW4sePwOxhCTAAs0CIL-BPr3hJHvP6RyiYm4sYrDPCQ`). Use this document for all qualification-work edits and reviews; do not ask the user for the link again.
+- Do not generate the CRD field reference appendix (Appendix 1) in the document unless the user explicitly asks for it.
+
 ### Zabbix Design
 - **Zabbix Target Version**: 7.4
 - **Zabbix Official Documentation**: https://www.zabbix.com/documentation/current/manual

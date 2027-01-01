@@ -288,3 +288,12 @@ prepare-e2e: start-kind deploy deploy-ldap docker-build load-kind
 test-e2e: prepare-e2e manifests generate fmt vet ## Run the e2e tests. Expected an isolated environment using Kind.
 	go test -v -tags e2e -count=1 -timeout 10m ./test/e2e/
 	$(MAKE) stop-kind
+
+.PHONY: crd-docs
+crd-docs:
+	crd-ref-docs \
+		--source-path=api/v1 \
+		--config=crddocs.yaml \
+		--renderer=markdown \
+		--output-path=./docs/crd \
+		--output-mode=group

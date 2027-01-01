@@ -1,8 +1,9 @@
 # zabbix-operator
-// TODO(user): Add simple overview of use/purpose
-
+The Zabbix Operator is intended to simplify the deployment, configuration and management of Zabbix instances in Kubernetes. Its primary users are DevOps, systems and monitoring engineers, as well as other IT infrastructure specialists responsible for maintaining and configuring Zabbix systems. The operator will allow users to manage Zabbix configuration declaratively and integrate configuration changes into software development workflows through version control and CI/CD automation.
 ## Description
-// TODO(user): An in-depth paragraph about your project and overview of use
+- The operator provides 14 custom resource types with their controllers. It deploys a Zabbix instance and manages its host groups, template groups, templates, hosts, proxy groups, proxies, roles, user groups, users, media types, global macros, scripts and actions.
+- One configuration resource can be synchronised to several Zabbix instances selected by labels. The state of every instance is reported in the resource status.
+- Secret values are read from Kubernetes Secrets, and dependencies between resources are resolved by the operator.
 
 ## Getting Started
 

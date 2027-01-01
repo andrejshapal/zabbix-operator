@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net">
+  <diagram id="zabbix-er" name="Zabbix ER Diagram">
+    <mxGraphModel dx="2934" dy="1155" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0" adaptiveColors="auto">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="synced" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;dashed=1;verticalAlign=top;align=left;spacingLeft=6;fontSize=11;" value="Resources selected by zabbixInstanceSelector" vertex="1">
+          <mxGeometry height="440" width="1120" x="20" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="content-template" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;dashed=1;verticalAlign=top;align=left;spacingLeft=6;fontSize=11;" value="Template content" vertex="1">
+          <mxGeometry height="360" width="300" x="1180" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="content-host" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;dashed=1;verticalAlign=top;align=left;spacingLeft=6;fontSize=11;" value="Host and template content" vertex="1">
+          <mxGeometry height="250" width="280" x="1190" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="zabbix-instance" parent="1" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="Zabbix Instance" vertex="1">
+          <mxGeometry height="35" width="130" x="60" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="attr-namespace" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fontStyle=4;" value="namespace" vertex="1">
+          <mxGeometry height="40" width="90" x="10" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="attr-name" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fontStyle=4;" value="name" vertex="1">
+          <mxGeometry height="40" width="80" x="110" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="attr-configuration" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;" value="configuration" vertex="1">
+          <mxGeometry height="40" width="110" x="200" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="e-attr-namespace" edge="1" parent="1" source="attr-namespace" target="zabbix-instance" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-attr-name" edge="1" parent="1" source="attr-name" target="zabbix-instance" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-attr-configuration" edge="1" parent="1" source="attr-configuration" target="zabbix-instance" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-labels" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fontSize=11;" value="Zabbix Labels&lt;br&gt;Matched" vertex="1">
+          <mxGeometry height="60" width="120" x="260" y="77.5" as="geometry" />
+        </mxCell>
+        <mxCell id="e-instance-labels" edge="1" parent="1" source="zabbix-instance" target="rel-labels" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;verticalAlign=bottom;labelPlacement=auto;" value="M/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-synced-labels" edge="1" parent="1" source="synced" target="rel-labels" style="html=1;endArrow=none;endFill=0;exitX=0.268;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="M/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="user-groups" parent="1" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="userGroups" vertex="1">
+          <mxGeometry height="35" width="120" x="40" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-user-groups" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fontSize=11;" value="Group Id&lt;br&gt;Matches" vertex="1">
+          <mxGeometry height="50" width="110" x="45" y="282.5" as="geometry" />
+        </mxCell>
+        <mxCell id="users" parent="1" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="users" vertex="1">
+          <mxGeometry height="35" width="120" x="40" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-role" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fontSize=11;" value="Role Id&lt;br&gt;Matches" vertex="1">
+          <mxGeometry height="50" width="110" x="45" y="402.5" as="geometry" />
+        </mxCell>
+        <mxCell id="roles" parent="1" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="roles" vertex="1">
+          <mxGeometry height="35" width="120" x="40" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-media" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fontSize=11;" value="Media" vertex="1">
+          <mxGeometry height="50" width="90" x="175" y="342.5" as="geometry" />
+        </mxCell>
+        <mxCell id="media-types" parent="1" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" value="mediaTypes" vertex="1">
+          <mxGeometry height="35" width="120" x="280" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="e-usergroups-rel" edge="1" parent="1" source="user-groups" target="rel-user-groups" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="M/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-users-rel-groups" edge="1" parent="1" source="users" target="rel-user-groups" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="M/1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-users-rel-role" edge="1" parent="1" source="users" target="rel-role" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-roles-rel" edge="1" parent="1" source="roles" target="rel-role" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="M/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-users-rel-media" edge="1" parent="1" source="users" target="rel-media" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="M/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-mediatypes-rel" edge="1" parent="1" source="media-types" target="rel-media" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="M/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="global-macros" parent="1" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" value="globalMacros" vertex="1">
+          <mxGeometry height="35" width="120" x="280" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="actions" parent="1" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" value="actions" vertex="1">
+          <mxGeometry height="35" width="120" x="40" y="570" as="geometry" />
+        </mxCell>
+        <mxCell id="scripts" parent="1" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" value="scripts" vertex="1">
+          <mxGeometry height="35" width="120" x="280" y="570" as="geometry" />
+        </mxCell>
+        <mxCell id="proxy-groups" parent="1" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="proxyGroups" vertex="1">
+          <mxGeometry height="35" width="120" x="430" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-proxy-groups" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fontSize=11;" value="Group Id&lt;br&gt;Matches" vertex="1">
+          <mxGeometry height="50" width="110" x="435" y="282.5" as="geometry" />
+        </mxCell>
+        <mxCell id="proxies" parent="1" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="proxies" vertex="1">
+          <mxGeometry height="35" width="120" x="430" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="e-proxygroups-rel" edge="1" parent="1" source="proxy-groups" target="rel-proxy-groups" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="M/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-proxies-rel" edge="1" parent="1" source="proxies" target="rel-proxy-groups" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="1/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-monitored-proxy-group" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fontSize=11;" value="Monitored&lt;br&gt;By" vertex="1">
+          <mxGeometry height="50" width="110" x="585" y="222.5" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-monitored-proxy" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fontSize=11;" value="Monitored&lt;br&gt;By" vertex="1">
+          <mxGeometry height="50" width="110" x="585" y="342.5" as="geometry" />
+        </mxCell>
+        <mxCell id="e-proxygroups-monitored" edge="1" parent="1" source="proxy-groups" target="rel-monitored-proxy-group" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;verticalAlign=bottom;labelPlacement=auto;" value="M/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-hosts-monitored-proxy-group" edge="1" parent="1" source="hosts" target="rel-monitored-proxy-group" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;verticalAlign=bottom;labelPlacement=auto;" value="1/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-proxies-monitored" edge="1" parent="1" source="proxies" target="rel-monitored-proxy" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;verticalAlign=bottom;labelPlacement=auto;" value="M/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-hosts-monitored-proxy" edge="1" parent="1" source="hosts" target="rel-monitored-proxy" style="html=1;endArrow=none;endFill=0;exitX=0;exitY=1;exitDx=0;exitDy=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="1/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="hosts" parent="1" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="hosts" vertex="1">
+          <mxGeometry height="35" width="120" x="730" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="templates" parent="1" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="templates" vertex="1">
+          <mxGeometry height="35" width="120" x="730" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-host-templates" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fontSize=11;" value="Templates&lt;br&gt;Linked" vertex="1">
+          <mxGeometry height="50" width="110" x="735" y="342.5" as="geometry" />
+        </mxCell>
+        <mxCell id="e-hosts-linked" edge="1" parent="1" source="hosts" target="rel-host-templates" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="M/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-templates-linked-hosts" edge="1" parent="1" source="templates" target="rel-host-templates" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="M/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-template-templates" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fontSize=11;" value="Templates&lt;br&gt;Linked" vertex="1">
+          <mxGeometry height="50" width="110" x="585" y="462.5" as="geometry" />
+        </mxCell>
+        <mxCell id="e-templates-linked-parent" edge="1" parent="1" source="templates" target="rel-template-templates" style="html=1;endArrow=none;endFill=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;verticalAlign=bottom;labelPlacement=auto;" value="M/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-templates-linked-child" edge="1" parent="1" source="templates" target="rel-template-templates" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=none;endFill=0;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="M/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="host-groups" parent="1" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="hostGroups" vertex="1">
+          <mxGeometry height="35" width="120" x="1000" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-host-groups" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fontSize=11;" value="Group Id&lt;br&gt;Matches" vertex="1">
+          <mxGeometry height="50" width="110" x="870" y="222.5" as="geometry" />
+        </mxCell>
+        <mxCell id="e-hosts-groups" edge="1" parent="1" source="hosts" target="rel-host-groups" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="M/1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-hostgroups-rel" edge="1" parent="1" source="host-groups" target="rel-host-groups" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="M/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="template-groups" parent="1" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="templateGroups" vertex="1">
+          <mxGeometry height="35" width="120" x="1000" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-template-groups" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fontSize=11;" value="Group Id&lt;br&gt;Matches" vertex="1">
+          <mxGeometry height="50" width="110" x="870" y="462.5" as="geometry" />
+        </mxCell>
+        <mxCell id="e-templates-groups" edge="1" parent="1" source="templates" target="rel-template-groups" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="M/1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-templategroups-rel" edge="1" parent="1" source="template-groups" target="rel-template-groups" style="html=1;endArrow=none;endFill=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="M/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="items" parent="1" style="shape=doubleRect;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="items" vertex="1">
+          <mxGeometry height="35" width="120" x="1200" y="245" as="geometry" />
+        </mxCell>
+        <mxCell id="value-maps" parent="1" style="shape=doubleRect;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="valueMaps" vertex="1">
+          <mxGeometry height="35" width="120" x="1340" y="245" as="geometry" />
+        </mxCell>
+        <mxCell id="macros" parent="1" style="shape=doubleRect;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="macros" vertex="1">
+          <mxGeometry height="35" width="120" x="1200" y="305" as="geometry" />
+        </mxCell>
+        <mxCell id="triggers" parent="1" style="shape=doubleRect;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="triggers" vertex="1">
+          <mxGeometry height="35" width="120" x="1340" y="305" as="geometry" />
+        </mxCell>
+        <mxCell id="graphs" parent="1" style="shape=doubleRect;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="graphs" vertex="1">
+          <mxGeometry height="35" width="120" x="1200" y="365" as="geometry" />
+        </mxCell>
+        <mxCell id="httptests" parent="1" style="shape=doubleRect;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="httpTests" vertex="1">
+          <mxGeometry height="35" width="120" x="1340" y="365" as="geometry" />
+        </mxCell>
+        <mxCell id="discovery-rules" parent="1" style="shape=doubleRect;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="discoveryRules" vertex="1">
+          <mxGeometry height="35" width="120" x="1200" y="425" as="geometry" />
+        </mxCell>
+        <mxCell id="dashboards" parent="1" style="shape=doubleRect;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="dashboards" vertex="1">
+          <mxGeometry height="35" width="120" x="1200" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-host-content" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fontSize=11;" value="Host Id&lt;br&gt;Matches" vertex="1">
+          <mxGeometry height="60" width="120" x="1020" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="e-hosts-content" edge="1" parent="1" source="hosts" target="rel-host-content" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=none;endFill=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="M/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-content-host" edge="1" parent="1" source="content-host" target="rel-host-content" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=none;endFill=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="1/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-template-content" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fontSize=11;" value="Template Uuid&lt;br&gt;Matched" vertex="1">
+          <mxGeometry height="60" width="130" x="1020" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="e-templates-content" edge="1" parent="1" source="templates" target="rel-template-content" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=none;endFill=0;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="M/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-content-template" edge="1" parent="1" source="content-template" target="rel-template-content" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=none;endFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" value="1/0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;" value="Cardinality next to an entity: number of related entities for one instance of that entity (max/min; M/1 = one or more, 1/0 = at most one).&lt;br&gt;A host is monitored by the server, one proxy or one proxy group. Double rectangles are embedded in a host or template resource.&lt;br&gt;Not shown: user group permissions on host/template groups, action and script references, LDAP/SAML provisioning." vertex="1">
+          <mxGeometry height="70" width="640" x="20" y="660" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
