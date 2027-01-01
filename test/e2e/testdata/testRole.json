@@ -243,10 +243,6 @@
       {
         "moduleid": 30,
         "status": "1"
-      },
-      {
-        "moduleid": 31,
-        "status": "1"
       }
     ],
     "modules.default_access": "0",
